@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Masuk — JusTips{% endblock %}
+{% block content %}
+<section class="auth-split">
+  <div style="padding-top:24px;">
+    <h1 class="hero-title">Titipan berikutnya dimulai di sini.</h1>
+    <p class="text-muted" style="margin-bottom:22px;">
+      Belum bergabung? Buat akun pembeli, atau daftarkan toko Anda sebagai vendor.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <a href="{{ url_for('auth.register_buyer') }}" class="btn btn-white">Daftar akun pembeli</a>
+      <a href="{{ url_for('auth.register_vendor') }}" class="btn btn-accent">Daftar jadi vendor</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title" style="font-size:22px; margin-bottom:4px;">Masuk</h2>
+    <p class="text-sm text-muted" style="margin:0 0 16px;">Selamat datang kembali. Lanjutkan perjalanan titip Anda.</p>
+
+    <div class="tab-row">
+      <a href="{{ url_for('auth.login', tab='buyer') }}" class="tab-pill {% if active_tab == 'buyer' %}active{% endif %}">Pembeli</a>
+      <a href="{{ url_for('auth.login', tab='vendor') }}" class="tab-pill {% if active_tab == 'vendor' %}active{% endif %}">Vendor</a>
+    </div>
+
+    {% if error_msg %}
+      <div class="form-error">{{ error_msg }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('auth.login', tab=active_tab) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="tab" value="{{ active_tab }}">
+      {% if request.args.get('next') %}
+        <input type="hidden" name="next" value="{{ request.args.get('next') }}">
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label" for="identifier">Email atau username</label>
+        <input id="identifier" type="text" name="identifier" class="form-control" value="{{ identifier }}" placeholder="nama@email.com" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input id="password" type="password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <label class="checkbox-row">
+          <input type="checkbox" name="remember" value="1" checked>
+          <span>Ingat saya</span>
+        </label>
+        <a href="{{ url_for('auth.forgot_password') }}" class="text-sm" style="text-decoration:underline; color:var(--text);">Lupa password?</a>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+    </form>
+
+    <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+      {% if active_tab == 'vendor' %}
+        <form method="post" action="{{ url_for('auth.demo_login', role='vendor') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-white btn-block btn-sm">Coba akun demo (Titip Tokyo)</button>
+        </form>
+      {% else %}
+        <form method="post" action="{{ url_for('auth.demo_login', role='buyer') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-white btn-block btn-sm">Coba akun demo (Rani Putri)</button>
+        </form>
+      {% endif %}
+      <p class="text-xs text-muted" style="margin:10px 0 0;">
+        Dengan masuk, Anda menyetujui Syarat Penggunaan dan Kebijakan Privasi.
+      </p>
+    </div>
+  </div>
+</section>
+{% endblock %}

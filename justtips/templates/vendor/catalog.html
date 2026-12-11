@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "macros.html" import category_icon %}
+{% block title %}Katalog Barang — JusTips{% endblock %}
+{% block content %}
+<h1 class="page-title">Katalog barang</h1>
+<p class="page-subtitle">{{ products | length }} barang di toko Anda. Perubahan langsung terlihat di halaman belanja.</p>
+
+<div class="two-col-equal" style="grid-template-columns: 1.15fr 0.85fr;">
+  <!-- Daftar Barang -->
+  <div class="card">
+    {% if products %}
+      {% for prod in products %}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; {% if not loop.last %}border-bottom:1px solid var(--border);{% endif %} flex-wrap:wrap;">
+          <div style="display:flex; gap:12px; align-items:center; flex:1; min-width:200px;">
+            <div style="width:46px; height:46px; border-radius:12px; background:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden;">
+              {% if prod.image_path %}
+                <img src="{{ url_for('static', filename=prod.image_path) }}" alt="{{ prod.name }}" style="width:100%;height:100%;object-fit:cover;">
+              {% else %}
+                {{ category_icon(prod.category.icon_name if prod.category else 'box', 22) }}
+              {% endif %}
+            </div>
+            <div>
+              <div class="fw-bold text-sm">{{ prod.name }}</div>
+              <div class="text-xs text-muted">
+                {{ prod.price | rupiah }} · jasa {{ prod.service_fee | rupiah }} · {{ prod.category.name }}
+              </div>
+              {% if not prod.in_stock %}
+                <span class="badge badge-coral" style="margin-top:3px;">Stok habis</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px;">
+            <form method="post" action="{{ url_for('vendor.toggle_stock', product_id=prod.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <label class="checkbox-row text-xs fw-bold" style="align-items:center;">
+                <input type="checkbox" {% if prod.in_stock %}checked{% endif %} onchange="this.form.submit()">
+                <span>Stok</span>
+              </label>
+            </form>
+            <a href="{{ url_for('vendor.catalog', ubah=prod.id) }}" class="btn btn-white btn-sm">Ubah</a>
+            <form method="post" action="{{ url_for('vendor.delete_product', product_id=prod.id) }}" onsubmit="return confirm('Hapus barang ini dari katalog?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-white btn-sm">Hapus</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="text-muted text-sm" style="margin:0;">Belum ada barang di katalog toko Anda.</p>
+    {% endif %}
+  </div>
+
+  <!-- Form Tambah / Ubah Barang -->
+  <div class="card">
+    <h2 class="section-title" style="font-size:17px;">
+      {% if editing_product %}Ubah barang{% else %}Tambah barang{% endif %}
+    </h2>
+
+    <form method="post" action="{{ url_for('vendor.catalog') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if editing_product %}
+        <input type="hidden" name="product_id" value="{{ editing_product.id }}">
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label">Nama barang</label>
+        <input name="name" class="form-control" value="{{ editing_product.name if editing_product else '' }}" required>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Harga (Rp)</label>
+          <input name="price" type="number" min="1000" class="form-control" value="{{ editing_product.price if editing_product else '' }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Harga jasa (Rp)</label>
+          <input name="service_fee" type="number" min="0" class="form-control" value="{{ editing_product.service_fee if editing_product else '' }}" required>
+        </div>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Kategori</label>
+          <select name="category_id" class="form-control">
+            {% for cat in categories %}
+              <option value="{{ cat.id }}" {% if editing_product and editing_product.category_id == cat.id %}selected{% endif %}>
+                {{ cat.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pilihan warna (pisah koma)</label>
+          <input name="variants" class="form-control" value="{{ editing_product.variants if editing_product else 'Natural, Hitam' }}">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Deskripsi <span class="text-muted">(opsional)</span></label>
+        <textarea name="description" class="form-control">{{ editing_product.description if editing_product else '' }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Foto barang <span class="text-muted">(opsional)</span></label>
+        <input type="file" name="image" accept="image/*" class="form-control">
+        <div class="form-help">Negara asal: {{ vendor.country }} · {{ vendor.location_label }}</div>
+      </div>
+
+      {% if editing_product %}
+        <div style="display:flex; gap:8px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Simpan barang</button>
+          <a href="{{ url_for('vendor.catalog') }}" class="btn btn-white">Batal</a>
+        </div>
+      {% else %}
+        <button type="submit" class="btn btn-primary btn-block">Tambah ke katalog</button>
+      {% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

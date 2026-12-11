@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_card %}
+{% block title %}{{ country.name }} — JusTips{% endblock %}
+{% block content %}
+<div style="margin-bottom:8px;">
+  <a href="{{ url_for('marketplace.countries') }}" class="text-sm">← Jelajahi negara</a>
+</div>
+<h1 class="page-title">Yuk, pilih barang berkualitas dari {{ country.name }}!</h1>
+<p class="page-subtitle">Kota tersedia: {{ country.cities_label }} · Estimasi ongkir {{ country.estimated_shipping | rupiah }}</p>
+
+{% if products %}
+  <div class="product-grid">
+    {% for product in products %}
+      {{ product_card(product, fav_ids) }}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" style="text-align:center; padding:32px;">
+    <p class="text-muted">Belum ada produk aktif dari {{ country.name }}.</p>
+    <a href="{{ url_for('marketplace.home') }}" class="btn btn-primary">Kembali ke Beranda</a>
+  </div>
+{% endif %}
+{% endblock %}

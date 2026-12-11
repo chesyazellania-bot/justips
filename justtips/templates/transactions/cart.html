@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% from "macros.html" import category_icon %}
+{% block title %}Keranjang Saya — JusTips{% endblock %}
+{% block content %}
+<h1 class="page-title" style="margin-bottom:20px;">Keranjang saya</h1>
+
+{% if summary.item_count == 0 %}
+  <div class="card" style="text-align:center; padding:42px 24px;">
+    <p class="text-muted" style="margin:0 0 18px;">Keranjang masih kosong.</p>
+    <a href="{{ url_for('marketplace.home') }}" class="btn btn-primary">Mulai belanja</a>
+  </div>
+{% else %}
+  <div class="two-col-main-aside">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:16px;">
+        <label class="checkbox-row fw-bold">
+          <input type="checkbox" id="cart-select-all" checked>
+          <span>Pilih semua ({{ summary.item_count }} barang)</span>
+        </label>
+        <button type="submit" form="cart-main-form" formaction="{{ url_for('transactions.remove_selected_cart_items') }}" class="btn btn-white btn-sm">
+          Hapus terpilih
+        </button>
+      </div>
+
+      <form id="cart-main-form" method="post" action="{{ url_for('transactions.submit_cart_requests') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        {% for grp in grouped %}
+          <div style="margin-bottom:20px;">
+            <div style="padding-bottom:8px; border-bottom:1px solid var(--border); margin-bottom:12px; display:flex; align-items:center; gap:6px; font-size:14px;">
+              <a href="{{ url_for('marketplace.vendor_profile', vendor_id=grp.vendor.id) }}" class="fw-bold" style="color:var(--text); text-decoration:underline;">
+                {{ grp.vendor.store_name }}
+              </a>
+              <span class="text-xs text-muted">
+                · {{ grp.vendor.location_label }}
+                {% if grp.vendor.average_rating > 0 %} · ★ {{ "%.1f"|format(grp.vendor.average_rating) }}{% endif %}
+              </span>
+            </div>
+
+            {% for item in grp.items %}
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:220px;">
+                  <input
+                    type="checkbox"
+                    name="selected_ids"
+                    value="{{ item.id }}"
+                    class="js-cart-item-check"
+                    data-vendor-id="{{ grp.vendor.id }}"
+                    data-shipping="{{ grp.estimated_shipping }}"
+                    data-goods="{{ item.product.price * item.quantity }}"
+                    data-service="{{ item.product.service_fee * item.quantity }}"
+                    checked
+                    style="width:16px; height:16px; accent-color:var(--primary);">
+
+                  <div style="width:62px; height:62px; border-radius:12px; background:var(--tint-mint); display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden;">
+                    {% if item.product.image_path %}
+                      <img src="{{ url_for('static', filename=item.product.image_path) }}" alt="{{ item.product.name }}" style="width:100%;height:100%;object-fit:cover;">
+                    {% else %}
+                      <div class="product-icon-circle" style="width:40px;height:40px;">
+                        {{ category_icon(item.product.category.icon_name if item.product.category else 'box', 20) }}
+                      </div>
+                    {% endif %}
+                  </div>
+
+                  <div>
+                    <a href="{{ url_for('marketplace.product_detail', product_id=item.product.id) }}" class="fw-bold" style="color:var(--text);">
+                      {{ item.product.name }}
+                    </a>
+                    <div class="text-xs text-muted">
+                      {{ item.variant }} · Jasa {{ item.product.service_fee | rupiah }} / barang
+                    </div>
+                    {% if not item.product.in_stock %}
+                      <span class="badge badge-coral" style="margin-top:4px;">Stok habis</span>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <div class="fw-bold">{{ item.product.price | rupiah }}</div>
+                  <div class="qty-stepper">
+                    <button type="submit"
+                            form="qty-dec-{{ item.id }}"
+                            class="qty-btn" aria-label="Kurangi">−</button>
+                    <span class="fw-bold" style="min-width:18px; text-align:center;">{{ item.quantity }}</span>
+                    <button type="submit"
+                            form="qty-inc-{{ item.id }}"
+                            class="qty-btn" aria-label="Tambah">+</button>
+                  </div>
+                  <button type="submit" form="del-item-{{ item.id }}" class="btn btn-white btn-sm">Hapus</button>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </form>
+
+      {# Form terpisah di luar form utama untuk tombol +/- dan Hapus agar HTML valid #}
+      {% for grp in grouped %}
+        {% for item in grp.items %}
+          <form id="qty-dec-{{ item.id }}" method="post" action="{{ url_for('transactions.update_cart_item', item_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="dec">
+          </form>
+          <form id="qty-inc-{{ item.id }}" method="post" action="{{ url_for('transactions.update_cart_item', item_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="inc">
+          </form>
+          <form id="del-item-{{ item.id }}" method="post" action="{{ url_for('transactions.remove_cart_item', item_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          </form>
+        {% endfor %}
+      {% endfor %}
+    </div>
+
+    <aside class="card">
+      <h2 class="section-title">Ringkasan</h2>
+      <div class="summary-line">
+        <span>Harga barang</span>
+        <span id="cart-sum-goods">{{ summary.goods | rupiah }}</span>
+      </div>
+      <div class="summary-line">
+        <span>Harga jasa</span>
+        <span id="cart-sum-service">{{ summary.service | rupiah }}</span>
+      </div>
+      <div class="summary-line">
+        <span>Subtotal barang + jasa</span>
+        <span id="cart-sum-sub">{{ summary.subtotal | rupiah }}</span>
+      </div>
+      <div class="summary-line">
+        <span>Estimasi ongkir</span>
+        <span id="cart-sum-shipping">{{ summary.shipping | rupiah }}</span>
+      </div>
+      <div class="summary-line">
+        <span>Biaya impor</span>
+        <span class="text-muted">Dikonfirmasi vendor</span>
+      </div>
+
+      <div class="summary-line summary-total">
+        <span>Estimasi total</span>
+        <span id="cart-sum-total">{{ summary.total | rupiah }}</span>
+      </div>
+
+      <p class="text-xs text-muted" style="margin:8px 0 16px;">
+        Tiap vendor menjadi satu pengajuan terpisah. Harga final dan biaya impor, bila ada, dikonfirmasi vendor sebelum pembayaran.
+      </p>
+
+      <button type="submit" form="cart-main-form" class="btn btn-primary btn-block" style="margin-bottom:8px;">
+        Ajukan pembelian (<span id="cart-submit-count">{{ summary.item_count }}</span>)
+      </button>
+      <a href="{{ url_for('marketplace.home') }}" class="btn btn-white btn-block">Lanjut belanja</a>
+    </aside>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% from "macros.html" import category_icon, vendor_avatar %}
+{% block title %}{{ product.name }} — JusTips{% endblock %}
+{% block content %}
+<div class="product-detail-grid"
+     data-product-calc
+     data-price="{{ product.price }}"
+     data-fee="{{ product.service_fee }}"
+     data-shipping="{{ estimated_shipping }}">
+
+  <!-- Kolom Kiri: Foto & Kartu Vendor Mini -->
+  <div>
+    <div class="detail-photo-box">
+      {% if product.image_path %}
+        <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}">
+      {% else %}
+        <div class="product-icon-circle" style="width:94px; height:94px;">
+          {{ category_icon(product.category.icon_name if product.category else 'box', 44) }}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
+        {{ vendor_avatar(product.vendor) }}
+        <div>
+          <div class="fw-bold">{{ product.vendor.store_name }}</div>
+          <div class="text-xs text-muted">
+            {{ product.vendor.location_label }} · WNI
+            {% if product.vendor.average_rating > 0 %} · ★ {{ "%.1f"|format(product.vendor.average_rating) }}{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="text-xs text-muted" style="margin-bottom:8px;">
+        {{ product.vendor.categories | map(attribute='name') | join(' · ') }}
+      </div>
+      <a href="{{ url_for('marketplace.vendor_profile', vendor_id=product.vendor.id) }}" class="text-sm fw-bold" style="color:var(--text); text-decoration:underline;">
+        Lihat profil vendor →
+      </a>
+    </div>
+  </div>
+
+  <!-- Kolom Tengah: Info Produk -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span class="badge badge-accent">{{ product.vendor.country | upper }} / {{ product.category.name | upper }}</span>
+      <button type="button"
+              class="btn btn-white btn-sm js-fav-btn {% if is_saved %}saved{% endif %}"
+              data-url="{{ url_for('marketplace.toggle_favorite', product_id=product.id) }}">
+        ♥ {% if is_saved %}Tersimpan{% else %}Simpan{% endif %}
+      </button>
+    </div>
+
+    <h1 class="page-title" style="font-size:28px; margin-bottom:6px;">{{ product.name }}</h1>
+    <div class="text-sm text-muted" style="margin-bottom:12px;">
+      {% if product.review_count > 0 %}★ {{ "%.1f"|format(product.rating_value) }} · {{ product.review_count }} ulasan{% else %}Produk baru{% endif %}
+      · {% if product.in_stock %}<strong style="color:var(--text);">Tersedia</strong>{% else %}<strong style="color:var(--danger);">Stok habis</strong>{% endif %}
+    </div>
+
+    <div style="font-size:26px; font-weight:800;">{{ product.price | rupiah }}</div>
+    <div class="text-sm text-muted" style="margin-bottom:12px;">Harga jasa {{ product.service_fee | rupiah }}</div>
+
+    <div class="text-sm" style="margin-bottom:10px;">
+      Dijual oleh <a href="{{ url_for('marketplace.vendor_profile', vendor_id=product.vendor.id) }}" class="fw-bold" style="color:var(--text); text-decoration:underline;">{{ product.vendor.store_name }}</a>
+    </div>
+
+    <p style="margin:0 0 12px;">{{ product.description or 'Produk pilihan langsung dari luar negeri melalui vendor WNI.' }}</p>
+
+    <div class="text-xs text-muted" style="margin-bottom:16px;">
+      Negara asal: {{ product.vendor.country }} · Lokasi vendor: {{ product.vendor.location_label }}
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Jumlah barang</label>
+      <div class="qty-stepper">
+        <button type="button" id="detail-qty-dec" class="qty-btn" aria-label="Kurangi jumlah">−</button>
+        <span id="detail-qty-display" class="fw-bold" style="min-width:24px; text-align:center;">1</span>
+        <button type="button" id="detail-qty-inc" class="qty-btn" aria-label="Tambah jumlah">+</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="detail-variant-select">Pilihan warna / varian</label>
+      <select id="detail-variant-select" class="form-control">
+        {% for v in product.variant_list %}
+          <option value="{{ v }}">{{ v }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {% if not is_own_product %}
+      <a href="{{ url_for('communication.start_chat_with_vendor', vendor_id=product.vendor.id) }}" class="btn btn-white btn-block">
+        Hubungi vendor
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Kolom Kanan: Ringkasan Pembelian -->
+  <aside class="card">
+    <h2 class="section-title">Ringkasan pembelian</h2>
+
+    <div class="summary-line">
+      <span>Harga barang</span>
+      <span id="calc-goods">{{ product.price | rupiah }}</span>
+    </div>
+    <div class="summary-line">
+      <span>Harga jasa</span>
+      <span id="calc-fee">{{ product.service_fee | rupiah }}</span>
+    </div>
+    <div class="summary-line">
+      <span>Subtotal barang + jasa</span>
+      <span id="calc-subtotal">{{ (product.price + product.service_fee) | rupiah }}</span>
+    </div>
+    <div class="summary-line">
+      <span>Estimasi ongkir</span>
+      <span>{{ estimated_shipping | rupiah }}</span>
+    </div>
+    <div class="summary-line">
+      <span>Biaya impor</span>
+      <span class="text-muted">Dikonfirmasi vendor</span>
+    </div>
+
+    <div class="summary-line summary-total">
+      <span>Estimasi total</span>
+      <span id="calc-total">{{ (product.price + product.service_fee + estimated_shipping) | rupiah }}</span>
+    </div>
+
+    <p class="text-xs text-muted" style="margin:8px 0 16px;">
+      Belum termasuk biaya impor jika dikenakan. Semua harga dan biaya dikonfirmasi vendor sebelum pembayaran.
+    </p>
+
+    {% if active_mode == 'vendor' %}
+      <div class="flash-msg info text-xs" style="margin-bottom:10px;">
+        Anda sedang berada dalam mode Vendor. Beralih ke mode belanja di Profil untuk membeli barang.
+      </div>
+    {% elif is_own_product %}
+      <a href="{{ url_for('vendor.catalog', ubah=product.id) }}" class="btn btn-white btn-block">Ubah di Katalog</a>
+    {% elif not product.in_stock %}
+      <button type="button" class="btn btn-white btn-block" disabled>Stok habis</button>
+    {% else %}
+      <form method="post" action="{{ url_for('transactions.direct_purchase_request', product_id=product.id) }}" style="margin-bottom:8px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="quantity" value="1" class="js-detail-qty-input">
+        <input type="hidden" name="variant" value="{{ product.variant_list[0] }}" class="js-detail-variant-input">
+        <button type="submit" class="btn btn-primary btn-block">Ajukan pembelian</button>
+      </form>
+      <form method="post" action="{{ url_for('transactions.add_to_cart', product_id=product.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="quantity" value="1" class="js-detail-qty-input">
+        <input type="hidden" name="variant" value="{{ product.variant_list[0] }}" class="js-detail-variant-input">
+        <button type="submit" class="btn btn-white btn-block">Tambah ke keranjang</button>
+      </form>
+    {% endif %}
+  </aside>
+</div>
+
+<div class="card" style="margin-bottom:16px;">
+  <h3 class="section-title" style="font-size:16px; margin-bottom:6px;">Pengiriman &amp; ketentuan</h3>
+  <p class="text-sm text-muted" style="margin:0;">
+    Estimasi tiba {{ product.vendor.shipping_estimate }} setelah barang dibeli. Harga dan ketersediaan dikonfirmasi vendor sebelum dibeli. Biaya impor, bila ada, diinformasikan sebelum pembayaran.
+  </p>
+</div>
+
+<div class="card">
+  <h3 class="section-title" style="font-size:16px; margin-bottom:10px;">Ulasan pembeli</h3>
+  {% if reviews %}
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      {% for rev in reviews %}
+        <div style="padding-bottom:12px; border-bottom:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>{{ rev.buyer.full_name }}</strong>
+            <span style="color:#E69A15;">{{ "★" * rev.rating }}{{ "☆" * (5 - rev.rating) }}</span>
+          </div>
+          <p class="text-sm" style="margin:4px 0 0;">{{ rev.comment }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-muted" style="margin:0;">Belum ada ulasan tertulis dari pesanan di JusTips.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "macros.html" import vendor_avatar %}
+{% block title %}Profil — JusTips{% endblock %}
+{% block content %}
+<h1 class="page-title">Profil</h1>
+<p class="page-subtitle">
+  {% if active_mode == 'vendor' %}
+    Kelola toko, pesanan, dan katalog Anda.
+  {% else %}
+    Kelola akun, pesanan, dan barang tersimpan Anda.
+  {% endif %}
+</p>
+
+<div class="two-col-sidebar" style="grid-template-columns: 310px 1fr;">
+  <!-- Kartu Identitas Kiri -->
+  <div class="card">
+    {% if active_mode == 'vendor' and current_user.vendor_profile %}
+      {% set vp = current_user.vendor_profile %}
+      <div style="display:flex; gap:14px; align-items:center; margin-bottom:18px;">
+        {{ vendor_avatar(vp, 'lg') }}
+        <div>
+          <div class="fw-bold" style="font-size:18px;">{{ vp.store_name }}</div>
+          <div class="text-xs text-muted">
+            Vendor WNI · {{ vp.location_label }}
+            {% if vp.average_rating > 0 %} · ★ {{ "%.1f"|format(vp.average_rating) }}{% endif %}
+          </div>
+          <div class="text-xs text-muted">{{ current_user.email }}</div>
+        </div>
+      </div>
+
+      <a href="{{ url_for('vendor.edit_store') }}" class="btn btn-accent btn-block" style="margin-bottom:10px;">Edit profil toko</a>
+      <form method="post" action="{{ url_for('auth.switch_mode', mode='buyer') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-white btn-block">Beralih ke mode belanja</button>
+      </form>
+    {% else %}
+      <div style="display:flex; gap:14px; align-items:center; margin-bottom:18px;">
+        <div class="avatar-circle lg">{{ current_user.initials }}</div>
+        <div>
+          <div class="fw-bold" style="font-size:18px;">{{ current_user.full_name }}</div>
+          <div class="text-xs text-muted">@{{ current_user.username }} · Pembeli</div>
+          <div class="text-xs text-muted">{{ current_user.email }}</div>
+        </div>
+      </div>
+
+      <a href="{{ url_for('account.settings') }}" class="btn btn-accent btn-block" style="margin-bottom:10px;">Edit profil</a>
+      {% if current_user.vendor_profile %}
+        <form method="post" action="{{ url_for('auth.switch_mode', mode='vendor') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-white btn-block">Buka dasbor vendor ({{ current_user.vendor_profile.store_name }})</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.register_vendor') }}" class="btn btn-white btn-block">Buka toko (jadi vendor)</a>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <!-- Menu Aktivitas & Akun -->
+  <div class="card">
+    <h2 class="section-title">Aktivitas &amp; akun</h2>
+
+    {% if active_mode == 'vendor' %}
+      <a href="{{ url_for('vendor.dashboard') }}" class="profile-menu-item">
+        <strong>Dasbor Vendor</strong>
+        <span>Ringkasan toko, pengajuan baru, dan dana pesanan.</span>
+      </a>
+      <a href="{{ url_for('vendor.orders') }}" class="profile-menu-item">
+        <strong>Pesanan toko</strong>
+        <span>Kelola pengemasan, resi, dan status.</span>
+      </a>
+      <a href="{{ url_for('vendor.catalog') }}" class="profile-menu-item">
+        <strong>Katalog barang</strong>
+        <span>Tambah barang dan atur stok.</span>
+      </a>
+      <a href="{{ url_for('vendor.requests_list') }}" class="profile-menu-item">
+        <strong>Pengajuan masuk</strong>
+        <span>Terima atau tolak permintaan pembeli.</span>
+      </a>
+    {% else %}
+      <a href="{{ url_for('transactions.my_orders') }}" class="profile-menu-item">
+        <strong>Pesanan Saya</strong>
+        <span>Lacak pesanan aktif dan lihat riwayat belanja.</span>
+      </a>
+      <a href="{{ url_for('marketplace.saved_products') }}" class="profile-menu-item">
+        <strong>Barang tersimpan</strong>
+        <span>{{ saved_count }} pilihan favorit untuk titipan berikutnya.</span>
+      </a>
+    {% endif %}
+
+    <a href="{{ url_for('account.settings') }}" class="profile-menu-item">
+      <strong>Pengaturan akun</strong>
+      <span>Data pribadi, alamat, dan keamanan.</span>
+    </a>
+    <a href="{{ url_for('public.help_center') }}" class="profile-menu-item">
+      <strong>Pusat Bantuan / FAQ</strong>
+      <span>Jawaban untuk pertanyaan Anda.</span>
+    </a>
+
+    <form method="post" action="{{ url_for('auth.logout') }}" style="margin-top:12px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-white btn-block">Keluar</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

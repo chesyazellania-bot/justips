@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Daftar Akun Pembeli — JusTips{% endblock %}
+{% block content %}
+<section class="auth-split">
+  <div style="padding-top:24px;">
+    <h1 class="hero-title">Buat akun pembeli JusTips.</h1>
+    <p class="text-muted" style="margin-bottom:18px;">
+      Jelajahi produk dari Jepang, Korea, Tiongkok, Thailand, dan Singapura melalui vendor WNI terpercaya.
+    </p>
+    <p class="text-sm">
+      Sudah punya akun? <a href="{{ url_for('auth.login') }}" class="fw-bold">Masuk di sini</a><br>
+      Ingin membuka toko jastip? <a href="{{ url_for('auth.register_vendor') }}" class="fw-bold">Daftar jadi vendor</a>
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title" style="font-size:22px;">Daftar akun pembeli</h2>
+
+    <form method="post" action="{{ url_for('auth.register_buyer') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label" for="full_name">Nama lengkap</label>
+        <input id="full_name" name="full_name" type="text" class="form-control" value="{{ form_data.get('full_name', '') }}" placeholder="Contoh: Rani Putri" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        <input id="username" name="username" type="text" class="form-control" value="{{ form_data.get('username', '') }}" placeholder="raniputri" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email</label>
+        <input id="email" name="email" type="email" class="form-control" value="{{ form_data.get('email', '') }}" placeholder="nama@email.com" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="phone">Nomor telepon</label>
+        <input id="phone" name="phone" type="text" class="form-control" value="{{ form_data.get('phone', '+62 ') }}" placeholder="+62 812 3456 7890" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="birth_date">Tanggal lahir</label>
+        <input id="birth_date" name="birth_date" type="date" class="form-control" value="{{ form_data.get('birth_date', '') }}" required>
+        <div class="form-help">Wajib berusia 17+ pada tanggal pendaftaran.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input id="password" name="password" type="password" class="form-control" placeholder="Minimal 8 karakter" minlength="8" required>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-row">
+          <input type="checkbox" name="agree_age" value="1" required>
+          <span>Saya Warga Negara Indonesia berusia minimal 17 tahun.</span>
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label class="checkbox-row">
+          <input type="checkbox" name="agree_terms" value="1" required>
+          <span>Saya menyetujui Syarat Penggunaan dan Kebijakan Privasi JusTips.</span>
+        </label>
+      </div>
+
+      {% if error_msg %}
+        <div class="form-error">{{ error_msg }}</div>
+      {% endif %}
+
+      <button type="submit" class="btn btn-primary btn-block">Daftar</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

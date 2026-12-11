@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Pesanan {{ order.order_number }} — Dasbor Vendor{% endblock %}
+{% block content %}
+<div style="margin-bottom:8px;">
+  <a href="{{ url_for('vendor.orders') }}" class="text-sm" style="color:var(--text); text-decoration:underline;">← Pesanan</a>
+</div>
+
+<h1 class="page-title" style="margin-bottom:8px;">{{ order.order_number }} · {{ order.buyer.full_name }}</h1>
+<div style="margin-bottom:16px;">
+  <span class="badge {% if order.status == 'completed' %}badge-success{% else %}badge-accent{% endif %}">
+    {{ order.status_label }}
+  </span>
+  {% if order.issue_reported %}
+    <span class="badge badge-coral">Dilaporkan bermasalah</span>
+  {% endif %}
+</div>
+
+<div class="estimate-box">
+  <div class="text-xs text-muted">Estimasi tiba</div>
+  <div class="fw-bold">{{ order.shipping_estimate }}</div>
+</div>
+<div class="progress-track">
+  <div class="progress-fill" style="width: {{ order.progress_percent }}%;"></div>
+</div>
+<div class="text-xs text-muted" style="margin-bottom:20px;">
+  {% if order.status == 'packed' %}
+    Barang dibeli &amp; dikemas · Pengemasan {{ order.packing_step }}/4
+  {% else %}
+    {{ order.status_label }}
+  {% endif %}
+</div>
+
+<div class="two-col-equal">
+  <!-- Kolom Kiri: Pelacakan & Checklist 4 Tahap -->
+  <div class="card">
+    <h2 class="section-title" style="font-size:17px;">Pelacakan pesanan</h2>
+    <ul class="timeline">
+      <li class="timeline-item done">
+        <span class="timeline-dot"></span>
+        <div class="fw-bold text-sm">Pesanan diajukan</div>
+        <div class="text-xs text-muted">{{ order.purchase_request.created_at | short_dt }}</div>
+      </li>
+      <li class="timeline-item done">
+        <span class="timeline-dot"></span>
+        <div class="fw-bold text-sm">Rincian biaya dikonfirmasi</div>
+        <div class="text-xs text-muted">{{ (order.purchase_request.decided_at or order.created_at) | short_dt }}</div>
+      </li>
+      <li class="timeline-item {% if order.status != 'unpaid' %}done{% else %}active{% endif %}">
+        <span class="timeline-dot"></span>
+        <div class="fw-bold text-sm">Pembayaran diterima</div>
+        <div class="text-xs text-muted">{% if order.paid_at %}{{ order.paid_at | short_dt }}{% else %}Menunggu pembayaran pembeli{% endif %}</div>
+      </li>
+      <li class="timeline-item {% if order.status in ('shipped', 'completed') %}done{% elif order.status == 'packed' %}active{% endif %}">
+        <span class="timeline-dot"></span>
+        <div class="fw-bold text-sm">Barang dibeli &amp; dikemas</div>
+        {% if order.packed_at %}<div class="text-xs text-muted">{{ order.packed_at | short_dt }}</div>{% endif %}
+        {% if order.status in ('packed', 'shipped', 'completed') and (order.packing_started or order.status != 'packed') %}
+          <ul class="packing-sublist">
+            {% for lbl in packing_steps_labels %}
+              {% set step_done = (order.packing_step >= loop.index) %}
+              <li class="{% if step_done %}fw-bold{% else %}text-muted{% endif %}">
+                <span>{% if step_done %}✓{% else %}○{% endif %}</span>
+                <span>{{ lbl }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </li>
+      <li class="timeline-item {% if order.status == 'completed' %}done{% elif order.status == 'shipped' %}active{% endif %}">
+        <span class="timeline-dot"></span>
+        <div class="fw-bold text-sm">Dikirim</div>
+        {% if order.shipped_at %}<div class="text-xs text-muted">{{ order.shipped_at | short_dt }}</div>{% endif %}
+        {% if order.tracking_number %}<div class="text-xs">Resi: <strong>{{ order.tracking_number }}</strong></div>{% endif %}
+      </li>
+      <li class="timeline-item {% if order.status == 'completed' %}done{% endif %}">
+        <span class="timeline-dot"></span>
+        <div class="fw-bold text-sm">Selesai</div>
+        {% if order.completed_at %}<div class="text-xs text-muted">{{ order.completed_at | short_dt }}</div>{% endif %}
+      </li>
+    </ul>
+  </div>
+
+  <!-- Kolom Kanan: Ringkasan, Dana Pesanan, Kelola Pesanan -->
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <div class="card">
+      <h2 class="section-title" style="font-size:17px;">Ringkasan</h2>
+      <div class="text-sm" style="margin-bottom:10px;">
+        {% for it in order.purchase_request.items %}
+          <div>{{ it.product_name }} · {{ it.variant }} · {{ it.quantity }} barang</div>
+        {% endfor %}
+      </div>
+      <div class="summary-line"><span>Harga barang</span><span>{{ order.items_subtotal | rupiah }}</span></div>
+      <div class="summary-line"><span>Harga jasa</span><span>{{ order.service_subtotal | rupiah }}</span></div>
+      <div class="summary-line"><span>Subtotal barang + jasa</span><span>{{ (order.items_subtotal + order.service_subtotal) | rupiah }}</span></div>
+      <div class="summary-line"><span>Ongkir</span><span>{{ order.shipping_fee | rupiah }}</span></div>
+      <div class="summary-line"><span>Biaya impor</span><span>{{ order.import_fee | rupiah }}</span></div>
+      <div class="summary-line summary-total"><span>Total</span><span>{{ order.total_amount | rupiah }}</span></div>
+      <div class="text-xs text-muted" style="margin-top:8px;">Dikirim ke {{ order.shipping_address }}</div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title" style="font-size:17px;">Dana pesanan</h2>
+      <ul class="timeline" style="margin-bottom:12px;">
+        <li class="timeline-item {% if order.paid_at %}done{% else %}active{% endif %}">
+          <span class="timeline-dot"></span>
+          <div class="fw-bold text-sm">Pembayaran QRIS diterima</div>
+          <div class="text-xs text-muted">{% if order.paid_at %}{{ order.paid_at | short_dt }}{% else %}Belum dibayar{% endif %}</div>
+        </li>
+        <li class="timeline-item {% if order.fund_status == 'released' %}done{% elif order.fund_status in ('held', 'disputed') %}active{% endif %}">
+          <span class="timeline-dot"></span>
+          <div class="fw-bold text-sm">Dana ditahan JusTips</div>
+          <div class="text-xs text-muted">
+            {% if order.fund_status == 'disputed' %}
+              <strong style="color:var(--danger);">Ditunda karena laporan masalah pembeli</strong>
+            {% elif order.fund_status == 'held' %}
+              {{ order.total_amount | rupiah }} ditahan
+            {% elif order.fund_status == 'released' %}
+              Selesai ditahan
+            {% else %}
+              Menunggu pembayaran pembeli
+            {% endif %}
+          </div>
+        </li>
+        <li class="timeline-item {% if order.fund_status == 'released' %}done{% endif %}">
+          <span class="timeline-dot"></span>
+          <div class="fw-bold text-sm">Dana dicairkan ke vendor</div>
+          <div class="text-xs text-muted">
+            {% if order.fund_status == 'released' %}
+              {{ order.total_amount | rupiah }} sudah cair ke toko Anda
+            {% else %}
+              Setelah pesanan diterima pembeli (atau otomatis 7 hari setelah dikirim)
+            {% endif %}
+          </div>
+        </li>
+      </ul>
+      <p class="text-xs text-muted" style="margin:0;">
+        Dana pembeli ditahan sementara dan dicairkan ke toko Anda setelah pembeli mengonfirmasi pesanan diterima, atau otomatis 7 hari setelah barang dikirim.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title" style="font-size:17px;">Kelola pesanan</h2>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        {% if order.status == 'unpaid' %}
+          <p class="text-sm text-muted" style="margin:0;">Menunggu pembeli menyelesaikan pembayaran QRIS.</p>
+
+        {% elif order.status == 'packed' and not order.packing_started %}
+          <form method="post" action="{{ url_for('vendor.start_packing', order_id=order.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary btn-block">Mulai kemas</button>
+          </form>
+
+        {% elif order.status == 'packed' and order.packing_step < 4 %}
+          {% set next_label = packing_steps_labels[order.packing_step] %}
+          <form method="post" action="{{ url_for('vendor.advance_packing_step', order_id=order.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary btn-block">Selesai: {{ next_label }}</button>
+          </form>
+
+        {% elif order.status == 'packed' and order.packing_step >= 4 %}
+          <form method="post" action="{{ url_for('vendor.ship_order', order_id=order.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+              <label class="form-label" for="tracking_number">Nomor resi</label>
+              <input id="tracking_number" name="tracking_number" class="form-control" placeholder="Contoh: JNE-12345" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Kirim barang</button>
+          </form>
+
+        {% elif order.status == 'shipped' %}
+          <div class="flash-msg info text-sm" style="margin:0;">
+            Menunggu pembeli mengonfirmasi barang diterima (Resi: <strong>{{ order.tracking_number }}</strong>).
+          </div>
+
+        {% elif order.status == 'completed' %}
+          <div class="flash-msg success text-sm" style="margin:0;">
+            Pesanan selesai dan dana telah dicairkan.
+          </div>
+          {% if order.has_review %}
+            {% set rev = order.reviews[0] %}
+            <div class="card" style="background:var(--bg-page); padding:12px;">
+              <div class="text-xs text-muted">Ulasan pembeli</div>
+              <div class="fw-bold" style="color:#E69A15;">{{ "★" * rev.rating }}{{ "☆" * (5 - rev.rating) }}</div>
+              <p class="text-sm" style="margin:4px 0 0;">{{ rev.comment }}</p>
+            </div>
+          {% endif %}
+        {% endif %}
+
+        <a href="{{ url_for('communication.start_chat_with_buyer', buyer_id=order.buyer_id) }}" class="btn btn-white btn-block">
+          Hubungi pembeli
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

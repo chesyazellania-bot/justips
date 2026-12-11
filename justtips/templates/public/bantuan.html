@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Pusat Bantuan — JusTips{% endblock %}
+{% block content %}
+<h1 class="page-title">Pusat Bantuan</h1>
+<p class="page-subtitle">
+  {% if active_mode == 'vendor' %}
+    Pertanyaan yang sering diajukan oleh vendor JusTips.
+  {% else %}
+    Pertanyaan yang sering diajukan seputar pemesanan, rincian biaya, pembayaran QRIS, dan pengiriman.
+  {% endif %}
+</p>
+
+<div class="card" style="max-width:780px; margin-bottom:20px;">
+  {% for faq in faqs %}
+    <details class="faq-item" {% if loop.first %}open{% endif %}>
+      <summary>{{ faq.q }}</summary>
+      <div class="faq-answer">{{ faq.a }}</div>
+    </details>
+  {% endfor %}
+</div>
+
+<div class="card" style="max-width:780px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+  <div>
+    <strong>Masih butuh bantuan?</strong>
+    <p class="text-sm text-muted" style="margin:4px 0 0;">
+      Tanyakan langsung kepada JusTalk (Asisten AI JusTips) yang aktif 24/7.
+    </p>
+  </div>
+  {% if current_user %}
+    <a href="{{ url_for('public.justalk') }}" class="btn btn-primary">Chat AI Layanan Pelanggan</a>
+  {% else %}
+    <a href="{{ url_for('auth.login', next='/layanan-pelanggan') }}" class="btn btn-primary">Masuk untuk chat dengan Asisten AI</a>
+  {% endif %}
+</div>
+{% endblock %}

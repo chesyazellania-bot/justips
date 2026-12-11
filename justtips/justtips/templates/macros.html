@@ -1,0 +1,76 @@
+{# Komponen Jinja2 yang dapat digunakan ulang (reusable) di berbagai halaman #}
+
+{% macro category_icon(icon_name, size=26) %}
+  {% if icon_name == 'shirt' %}
+    <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z"/></svg>
+  {% elif icon_name == 'cup' %}
+    <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+  {% elif icon_name == 'bag' %}
+    <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+  {% elif icon_name == 'leaf' %}
+    <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+  {% elif icon_name == 'bottle' %}
+    <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="14" rx="2"/><path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+  {% elif icon_name == 'chair' %}
+    <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19v-8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8"/><path d="M6 15h12"/><path d="M8 9V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4"/></svg>
+  {% elif icon_name == 'gift' %}
+    <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
+  {% else %}
+    <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+  {% endif %}
+{% endmacro %}
+
+{% macro vendor_avatar(vendor, size_class='') %}
+  <div class="avatar-circle {{ size_class }}" style="background-color: {{ vendor.logo_color or '#E4F6F3' }};">
+    {% if vendor.logo_image %}
+      <img src="{{ url_for('static', filename=vendor.logo_image) }}" alt="{{ vendor.store_name }}">
+    {% else %}
+      {{ vendor.initials }}
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro product_card(product, fav_ids) %}
+  <article class="product-card">
+    <div class="product-thumb">
+      <a href="{{ url_for('marketplace.product_detail', product_id=product.id) }}" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-decoration:none;">
+        {% if product.image_path %}
+          <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}">
+        {% else %}
+          <div class="product-icon-circle">
+            {{ category_icon(product.category.icon_name if product.category else 'box', 26) }}
+          </div>
+          <span class="product-placeholder-label">FOTO PRODUK</span>
+        {% endif %}
+      </a>
+      {% if not product.in_stock %}
+        <span class="stock-badge-overlay">Stok habis</span>
+      {% endif %}
+      <button
+        type="button"
+        class="fav-heart-btn js-fav-btn {% if product.id in fav_ids %}saved{% endif %}"
+        data-url="{{ url_for('marketplace.toggle_favorite', product_id=product.id) }}"
+        aria-label="Simpan barang"
+        title="Simpan ke favorit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="{% if product.id in fav_ids %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+      </button>
+    </div>
+    <div class="product-body">
+      <a href="{{ url_for('marketplace.product_detail', product_id=product.id) }}" class="product-name">{{ product.name }}</a>
+      <div class="product-price">{{ product.price | rupiah }}</div>
+      <a href="{{ url_for('marketplace.vendor_profile', vendor_id=product.vendor.id) }}" class="product-vendor-link">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/></svg>
+        {{ product.vendor.store_name }}
+      </a>
+      <div class="product-meta">Jasa {{ product.service_fee | rupiah }}</div>
+      <div class="product-meta">
+        {% if product.review_count > 0 %}
+          ★ {{ "%.1f"|format(product.rating_value) }} · {{ product.review_count }} ulasan
+        {% else %}
+          Baru · Belum ada ulasan
+        {% endif %}
+      </div>
+      <div class="product-meta">{{ product.vendor.location_label }}</div>
+    </div>
+  </article>
+{% endmacro %}

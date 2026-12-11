@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import category_icon %}
+{% block title %}Kategori Produk — JusTips{% endblock %}
+{% block content %}
+<h1 class="page-title" style="margin-bottom:20px;">Kategori produk</h1>
+
+<div class="category-grid">
+  {% for cat in all_categories %}
+    <a href="{{ url_for('marketplace.category_detail', slug=cat.slug) }}" class="category-card">
+      {{ category_icon(cat.icon_name, 30) }}
+      <span class="fw-bold">{{ cat.name }}</span>
+    </a>
+  {% endfor %}
+</div>
+{% endblock %}

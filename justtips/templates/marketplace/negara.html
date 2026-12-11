@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Jelajahi Negara — JusTips{% endblock %}
+{% block content %}
+<h1 class="page-title" style="margin-bottom:20px;">Jelajahi negara</h1>
+
+<div class="country-grid">
+  {% for c in countries %}
+    <article class="product-card">
+      <div class="product-thumb" style="height:170px;">
+        <div class="product-icon-circle">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <span class="product-placeholder-label">FOTO {{ c.name | upper }}</span>
+      </div>
+      <div class="product-body" style="padding:16px;">
+        <div class="fw-bold" style="font-size:16px;">{{ c.name }}</div>
+        <div class="text-xs text-muted" style="margin-bottom:10px;">{{ c.cities_label }}</div>
+        <a href="{{ url_for('marketplace.country_detail', slug=c.slug) }}" class="btn btn-white btn-block btn-sm">Lihat produk</a>
+      </div>
+    </article>
+  {% endfor %}
+</div>
+{% endblock %}

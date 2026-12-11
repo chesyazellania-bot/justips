@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Pengajuan Masuk — JusTips{% endblock %}
+{% block content %}
+<div style="margin-bottom:8px;">
+  <a href="{{ url_for('vendor.dashboard') }}" class="text-sm">← Dasbor Vendor</a>
+</div>
+<h1 class="page-title">Pengajuan masuk</h1>
+<p class="page-subtitle">Konfirmasi ketersediaan, isi ongkir &amp; biaya impor, atau tolak pengajuan pembeli.</p>
+
+{% if requests_list %}
+  <div style="display:flex; flex-direction:column; gap:14px;">
+    {% for req in requests_list %}
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; margin-bottom:10px;">
+          <div>
+            <strong>{{ req.code }} · {{ req.buyer.full_name }}</strong>
+            {% if req.status == 'pending' %}
+              <span class="badge badge-accent" style="margin-left:6px;">Menunggu keputusan</span>
+            {% elif req.status == 'confirmed' %}
+              <span class="badge badge-success" style="margin-left:6px;">Diterima · Rincian dikirim</span>
+            {% else %}
+              <span class="badge badge-coral" style="margin-left:6px;">Ditolak</span>
+            {% endif %}
+            <div class="text-xs text-muted" style="margin-top:4px;">Diajukan {{ req.created_at | short_dt }}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="text-xs text-muted">Subtotal barang + jasa</div>
+            <div class="fw-bold" style="font-size:17px;">{{ (req.items_subtotal + req.service_subtotal) | rupiah }}</div>
+          </div>
+        </div>
+
+        <div class="text-sm" style="margin-bottom:6px;">
+          {% for it in req.items %}
+            <div><strong>{{ it.product_name }}</strong> · {{ it.variant }} · {{ it.quantity }} barang ({{ it.unit_price | rupiah }} + jasa {{ it.unit_service_fee | rupiah }})</div>
+          {% endfor %}
+        </div>
+        <div class="text-xs text-muted" style="margin-bottom:12px;">
+          Kirim ke: {{ req.shipping_address }}
+          {% if req.notes %}<br>Catatan pembeli: {{ req.notes }}{% endif %}
+        </div>
+
+        {% if req.status == 'pending' %}
+          <form method="post" action="{{ url_for('vendor.accept_request', req_id=req.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-row-2" style="max-width:480px; margin-bottom:12px;">
+              <div>
+                <label class="form-label">Ongkir (Rp)</label>
+                <input name="shipping_fee" type="number" min="0" class="form-control" value="{{ req.shipping_fee }}" required>
+              </div>
+              <div>
+                <label class="form-label">Biaya impor (Rp)</label>
+                <input name="import_fee" type="number" min="0" class="form-control" value="{{ req.import_fee }}" required>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="submit" class="btn btn-primary btn-sm">Terima &amp; kirim rincian biaya</button>
+              <button type="submit" formaction="{{ url_for('vendor.reject_request', req_id=req.id) }}" class="btn btn-danger btn-sm">Tolak</button>
+              <a href="{{ url_for('communication.start_chat_with_buyer', buyer_id=req.buyer_id) }}" class="btn btn-white btn-sm">Hubungi pembeli</a>
+            </div>
+          </form>
+        {% elif req.status == 'confirmed' and req.order %}
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <span class="text-xs text-muted">
+              Ongkir {{ req.shipping_fee | rupiah }} · Impor {{ req.import_fee | rupiah }} · Total {{ req.total_amount | rupiah }}
+            </span>
+            <a href="{{ url_for('vendor.order_detail', order_id=req.order.id) }}" class="btn btn-white btn-sm">Lihat pesanan {{ req.order.order_number }}</a>
+          </div>
+        {% else %}
+          <div class="text-xs text-muted">Alasan penolakan: {{ req.rejection_reason }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" style="text-align:center; padding:36px;">
+    <p class="text-muted" style="margin:0;">Belum ada pengajuan masuk.</p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Chat — JusTips{% endblock %}
+{% block content %}
+<h1 class="page-title" style="margin-bottom:18px;">Chat</h1>
+
+{% if not conversations and not q %}
+  <div class="card" style="text-align:center; padding:42px 24px;">
+    <p class="text-muted" style="margin:0 0 16px;">
+      {% if active_mode == 'vendor' %}
+        Belum ada percakapan dengan pembeli.
+      {% else %}
+        Belum ada percakapan. Buka toko vendor lalu tekan Hubungi vendor.
+      {% endif %}
+    </p>
+    {% if active_mode != 'vendor' %}
+      <a href="{{ url_for('marketplace.vendor_list') }}" class="btn btn-primary">Lihat daftar vendor</a>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="chat-layout">
+    <aside class="card" style="padding:14px;">
+      <form method="get" action="{{ url_for('communication.chat') }}" style="margin-bottom:10px;">
+        <input name="q" value="{{ q }}" class="form-control" placeholder="Cari nama..." style="background:var(--bg-page);">
+      </form>
+
+      {% for c in conversations %}
+        {% set partner = c.buyer.full_name if active_mode == 'vendor' else c.vendor.store_name %}
+        {% set initials = c.buyer.initials if active_mode == 'vendor' else c.vendor.initials %}
+        {% set last_msg = c.messages[-1] if c.messages else None %}
+        <a href="{{ url_for('communication.chat', c=c.id) }}" class="chat-list-item {% if active_conv and active_conv.id == c.id %}active{% endif %}">
+          <div class="avatar-circle sm" style="background:var(--accent);">{{ initials }}</div>
+          <div style="min-width:0; flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong class="text-sm" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ partner }}</strong>
+              {% if unread_map.get(c.id, 0) > 0 %}
+                <span class="badge badge-coral">{{ unread_map[c.id] }}</span>
+              {% endif %}
+            </div>
+            <div class="text-xs text-muted" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              {{ last_msg.body if last_msg else 'Mulai percakapan...' }}
+            </div>
+          </div>
+        </a>
+      {% else %}
+        <p class="text-xs text-muted" style="padding:8px;">Tidak ada nama yang cocok.</p>
+      {% endfor %}
+    </aside>
+
+    <section class="card">
+      {% if active_conv %}
+        {% set partner_name = active_conv.buyer.full_name if active_mode == 'vendor' else active_conv.vendor.store_name %}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--tint-mint); padding:11px 16px; border-radius:10px; margin-bottom:12px;">
+          <strong>{{ partner_name }}</strong>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="chat-font-dec" class="btn btn-white btn-sm" style="height:30px; padding:0 10px;">A−</button>
+            <button type="button" id="chat-font-inc" class="btn btn-white btn-sm" style="height:30px; padding:0 10px;">A+</button>
+          </div>
+        </div>
+
+        <div id="chat-messages-box"
+             class="chat-box"
+             data-poll-url="{{ url_for('communication.poll_messages', conv_id=active_conv.id) }}"
+             data-last-id="{{ active_conv.messages[-1].id if active_conv.messages else 0 }}">
+          {% for m in active_conv.messages %}
+            {% set is_me = (m.sender_id == current_user.id) %}
+            <div class="chat-bubble {{ 'me' if is_me else 'other' }}">
+              <div class="chat-meta">
+                {{ 'Anda' if is_me else partner_name }} · {{ m.created_at | short_dt }}
+              </div>
+              <div>{{ m.body }}</div>
+            </div>
+          {% else %}
+            <p class="text-xs text-muted" style="margin:auto;">
+              Kirim pesan untuk menanyakan ketersediaan barang, varian, atau permintaan titipan khusus.
+            </p>
+          {% endfor %}
+        </div>
+
+        <form id="chat-send-form" method="post" action="{{ url_for('communication.send_message', conv_id=active_conv.id) }}" style="display:flex; gap:10px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input id="chat-message-input" name="body" class="form-control" placeholder="Tulis pesan..." autocomplete="off">
+          <button type="submit" class="btn btn-primary" aria-label="Kirim">Kirim</button>
+        </form>
+        <div class="text-xs text-muted" style="margin-top:6px;">
+          Tarik pojok kanan bawah kotak pesan untuk mengatur tinggi.
+        </div>
+      {% else %}
+        <p class="text-muted">Pilih percakapan di sebelah kiri.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endif %}
+{% endblock %}

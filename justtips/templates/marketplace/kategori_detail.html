@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_card %}
+{% block title %}{{ category.name }} — JusTips{% endblock %}
+{% block content %}
+<div style="margin-bottom:8px;">
+  <a href="{{ url_for('marketplace.categories') }}" class="text-sm">← Kategori produk</a>
+</div>
+<h1 class="page-title">{{ category.name }}</h1>
+<p class="page-subtitle">{{ products | length }} barang ditemukan pada kategori {{ category.name }}.</p>
+
+{% if products %}
+  <div class="product-grid">
+    {% for product in products %}
+      {{ product_card(product, fav_ids) }}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" style="text-align:center; padding:32px;">
+    <p class="text-muted">Belum ada barang di kategori ini.</p>
+    <a href="{{ url_for('marketplace.home') }}" class="btn btn-primary">Lihat semua barang</a>
+  </div>
+{% endif %}
+{% endblock %}

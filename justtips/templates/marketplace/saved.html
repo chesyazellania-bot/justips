@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_card %}
+{% block title %}Barang Tersimpan — JusTips{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:18px;">
+  <div>
+    <h1 class="page-title">Barang tersimpan</h1>
+    <p class="page-subtitle" style="margin-bottom:0;">{{ favorites | length }} barang disimpan · urut terakhir disimpan</p>
+  </div>
+
+  <form method="get" action="{{ url_for('marketplace.saved_products') }}" style="display:flex; gap:8px; align-items:center;">
+    <select name="negara" class="form-control" onchange="this.form.submit()">
+      <option value="">Semua negara</option>
+      {% for c in countries %}
+        <option value="{{ c.name }}" {% if country_filter == c.name %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if favorites %}
+  <div class="product-grid">
+    {% for fav in favorites %}
+      {{ product_card(fav.product, fav_ids) }}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" style="text-align:center; padding:36px;">
+    <p class="text-muted" style="margin-bottom:16px;">Belum ada barang yang disimpan.</p>
+    <a href="{{ url_for('marketplace.home') }}" class="btn btn-primary">Mulai belanja</a>
+  </div>
+{% endif %}
+{% endblock %}

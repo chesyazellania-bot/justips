@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Notifikasi — JusTips{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+  <h1 class="page-title" style="margin:0;">Notifikasi</h1>
+  {% if unread_count > 0 %}
+    <form method="post" action="{{ url_for('communication.mark_all_read') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-white btn-sm">Tandai semua dibaca</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="tab-row">
+  <a href="{{ url_for('communication.notifications', tab='all') }}" class="tab-pill {% if tab == 'all' %}active{% endif %}">Semua</a>
+  <a href="{{ url_for('communication.notifications', tab='unread') }}" class="tab-pill {% if tab == 'unread' %}active{% endif %}">Belum dibaca ({{ unread_count }})</a>
+</div>
+
+{% if items %}
+  <div style="display:flex; flex-direction:column; gap:10px;">
+    {% for n in items %}
+      <div class="card" style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; {% if not n.is_read %}border-color:var(--primary);{% endif %}">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+            {% if not n.is_read %}
+              <span class="badge badge-accent">Belum dibaca</span>
+            {% endif %}
+            <strong>{{ n.title }}</strong>
+          </div>
+          <p class="text-sm text-muted" style="margin:0 0 4px;">{{ n.body }}</p>
+          <div class="text-xs text-muted">{{ n.created_at | short_dt }}</div>
+        </div>
+        {% if n.action_label and n.action_url %}
+          <a href="{{ url_for('communication.open_notification', notif_id=n.id) }}" class="btn btn-primary btn-sm">
+            {{ n.action_label }}
+          </a>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" style="text-align:center; padding:36px;">
+    <p class="text-muted" style="margin:0;">Tidak ada notifikasi pada tab ini.</p>
+  </div>
+{% endif %}
+{% endblock %}

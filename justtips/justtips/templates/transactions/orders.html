@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "macros.html" import category_icon %}
+{% block title %}Pesanan Saya — JusTips{% endblock %}
+{% block content %}
+<h1 class="page-title" style="margin-bottom:18px;">Pesanan Saya</h1>
+
+{% if requests_list %}
+  <h2 class="section-title" style="font-size:17px;">Pengajuan ke vendor</h2>
+  <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;">
+    {% for req in requests_list %}
+      <div class="card" style="padding:16px 20px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
+        <div>
+          <div class="text-xs text-muted">{{ req.code }} · {{ req.vendor.store_name }}</div>
+          <div class="fw-bold" style="margin:2px 0 6px;">
+            {% for it in req.items %}
+              {{ it.product_name }} · {{ it.quantity }} barang{% if not loop.last %}, {% endif %}
+            {% endfor %}
+          </div>
+          {% if req.status == 'rejected' %}
+            <span class="badge badge-coral">Ditolak vendor</span>
+            {% if req.rejection_reason %}
+              <span class="text-xs text-muted" style="margin-left:6px;">{{ req.rejection_reason }}</span>
+            {% endif %}
+          {% else %}
+            <span class="badge badge-accent">Menunggu keputusan vendor</span>
+          {% endif %}
+        </div>
+        <a href="{{ url_for('communication.start_chat_with_vendor', vendor_id=req.vendor.id) }}" class="btn btn-white btn-sm">
+          Hubungi vendor
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="tab-row">
+  <a href="{{ url_for('transactions.my_orders', tab='semua') }}" class="tab-pill {% if tab == 'semua' %}active{% endif %}">Semua</a>
+  <a href="{{ url_for('transactions.my_orders', tab='unpaid') }}" class="tab-pill {% if tab == 'unpaid' %}active{% endif %}">Belum bayar</a>
+  <a href="{{ url_for('transactions.my_orders', tab='packed') }}" class="tab-pill {% if tab == 'packed' %}active{% endif %}">Dikemas</a>
+  <a href="{{ url_for('transactions.my_orders', tab='shipped') }}" class="tab-pill {% if tab == 'shipped' %}active{% endif %}">Dikirim</a>
+  <a href="{{ url_for('transactions.my_orders', tab='completed') }}" class="tab-pill {% if tab == 'completed' %}active{% endif %}">Selesai</a>
+</div>
+
+{% if orders %}
+  <div style="display:flex; flex-direction:column; gap:14px;">
+    {% for order in orders %}
+      {% set first_item = order.purchase_request.items[0] if order.purchase_request.items else None %}
+      <article class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:14px;">
+          <div style="display:flex; gap:14px; align-items:center;">
+            <div style="width:54px; height:54px; border-radius:12px; background:var(--tint-mint); display:flex; align-items:center; justify-content:center; color:var(--primary); flex-shrink:0;">
+              {{ category_icon(first_item.category_icon if first_item else 'box', 24) }}
+            </div>
+            <div>
+              <div class="text-xs text-muted">{{ order.order_number }} · {{ order.vendor.store_name }}</div>
+              <div class="fw-bold" style="font-size:16px;">
+                {% for it in order.purchase_request.items %}
+                  {{ it.product_name }}{% if not loop.last %}, {% endif %}
+                {% endfor %}
+              </div>
+              <div class="text-xs text-muted">
+                {% if first_item %}{{ first_item.variant }} · {{ first_item.quantity }} barang{% endif %}
+                <br>{{ order.vendor.location_label }} → {{ order.shipping_address[:48] }}{% if order.shipping_address|length > 48 %}...{% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align:right;">
+            <div class="text-xs text-muted">Total dibayar</div>
+            <div class="fw-bold" style="font-size:17px; margin-bottom:4px;">{{ order.total_amount | rupiah }}</div>
+            <span class="badge {% if order.status == 'completed' %}badge-success{% else %}badge-accent{% endif %}">
+              {{ order.status_label }}
+            </span>
+          </div>
+        </div>
+
+        <div class="estimate-box">
+          <div class="text-xs text-muted">Estimasi tiba</div>
+          <div class="fw-bold text-sm">{{ order.shipping_estimate }}</div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" style="width: {{ order.progress_percent }}%;"></div>
+        </div>
+        <div class="text-xs text-muted" style="margin-bottom:14px;">
+          {% if order.status == 'unpaid' %}
+            Rincian biaya dikonfirmasi · Dana belum dibayar
+          {% elif order.status == 'packed' %}
+            Pembayaran diterima · Dana ditahan JusTips sampai pesanan diterima
+          {% elif order.status == 'shipped' %}
+            Dikirim (Resi: {{ order.tracking_number }})
+            {% if order.issue_reported %} · <strong style="color:var(--danger);">Laporan masalah aktif</strong>{% endif %}
+          {% else %}
+            Pesanan selesai · Dana dicairkan ke vendor
+          {% endif %}
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          {% if order.status == 'unpaid' %}
+            <a href="{{ url_for('transactions.payment_page', order_id=order.id) }}" class="btn btn-primary btn-sm">Bayar sekarang</a>
+          {% endif %}
+          <a href="{{ url_for('transactions.order_detail', order_id=order.id) }}" class="btn btn-accent btn-sm">Lacak pesanan</a>
+          <a href="{{ url_for('communication.start_chat_with_vendor', vendor_id=order.vendor.id) }}" class="btn btn-white btn-sm">Hubungi vendor</a>
+          <a href="{{ url_for('public.justalk') }}" class="btn btn-white btn-sm">Butuh bantuan?</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" style="text-align:center; padding:36px;">
+    <p class="text-muted" style="margin:0 0 14px;">Belum ada pesanan pada tab ini.</p>
+    <a href="{{ url_for('marketplace.home') }}" class="btn btn-primary">Mulai belanja</a>
+  </div>
+{% endif %}
+{% endblock %}

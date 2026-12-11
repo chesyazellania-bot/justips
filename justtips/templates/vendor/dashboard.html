@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Dasbor Vendor — JusTips{% endblock %}
+{% block content %}
+<h1 class="page-title">Dasbor Vendor</h1>
+<p class="page-subtitle" style="margin-bottom:14px;">Ringkasan toko dan permintaan jastip Anda.</p>
+
+<div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+  <a href="{{ url_for('marketplace.vendor_profile', vendor_id=vendor.id) }}" class="btn btn-accent">Lihat profil toko</a>
+  <a href="{{ url_for('vendor.edit_store') }}" class="btn btn-primary">Edit profil toko</a>
+</div>
+
+<div style="margin-bottom:16px;">
+  <div class="fw-bold" style="font-size:16px;">{{ vendor.store_name }} · {{ vendor.location_label }}</div>
+  <div class="text-xs text-muted">
+    Vendor WNI
+    {% if vendor.average_rating > 0 %} · ★ {{ "%.1f"|format(vendor.average_rating) }}{% endif %}
+    · Toko aktif
+  </div>
+</div>
+
+<!-- 4 Kartu Metrik -->
+<section class="metrics-grid">
+  <div class="metric-card">
+    <div class="metric-value">{{ metrics.new_requests }}</div>
+    <div class="metric-label">Pengajuan baru</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ metrics.packing_orders }}</div>
+    <div class="metric-label">Pesanan dikemas</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ metrics.funds_released | rupiah }}</div>
+    <div class="metric-label">Dana sudah cair</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-value">{{ metrics.funds_held | rupiah }}</div>
+    <div class="metric-label">Dana ditahan</div>
+  </div>
+</section>
+
+<!-- 2 Kolom: Pengajuan Terbaru & Pesanan Berjalan -->
+<section class="two-col-equal" style="margin-bottom:22px;">
+  <div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 class="section-title" style="margin:0;">Pengajuan terbaru</h2>
+      <a href="{{ url_for('vendor.requests_list') }}" class="text-sm fw-bold">Lihat semua</a>
+    </div>
+
+    {% if latest_requests %}
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        {% for req in latest_requests %}
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px;">
+              <div>
+                <strong>{{ req.code }} · {{ req.buyer.full_name }}</strong>
+                <span class="badge badge-accent" style="margin-left:6px;">Menunggu vendor</span>
+              </div>
+              <div style="text-align:right;">
+                <div class="text-xs text-muted">Anggaran barang</div>
+                <div class="fw-bold" style="font-size:17px;">{{ req.items_subtotal | rupiah }}</div>
+              </div>
+            </div>
+
+            <div class="text-sm fw-bold" style="margin-bottom:4px;">
+              {% for it in req.items %}
+                {{ it.product_name }} · {{ it.variant }} · {{ it.quantity }} barang{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </div>
+            <div class="text-xs text-muted">Kirim ke: {{ req.shipping_address }}</div>
+
+            <div class="stage-chips">
+              <span class="badge badge-stage-done">1 Pengajuan</span>
+              <span class="badge badge-stage-idle">2 Diterima</span>
+              <span class="badge badge-stage-idle">3 Dibayar</span>
+              <span class="badge badge-stage-idle">4 Dikemas</span>
+              <span class="badge badge-stage-idle">5 Dikirim</span>
+              <span class="badge badge-stage-idle">6 Selesai</span>
+            </div>
+
+            <form method="post" action="{{ url_for('vendor.accept_request', req_id=req.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="form-row-2" style="margin-bottom:12px;">
+                <div>
+                  <label class="form-label">Ongkir (Rp)</label>
+                  <input name="shipping_fee" type="number" min="0" class="form-control" value="{{ req.shipping_fee }}" required>
+                </div>
+                <div>
+                  <label class="form-label">Biaya impor (Rp)</label>
+                  <input name="import_fee" type="number" min="0" class="form-control" value="{{ req.import_fee }}" required>
+                </div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button type="submit" class="btn btn-primary btn-sm">Terima &amp; kirim rincian biaya</button>
+                <button type="submit" formaction="{{ url_for('vendor.reject_request', req_id=req.id) }}" class="btn btn-danger btn-sm">Tolak</button>
+              </div>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="text-align:center; padding:28px;">
+        <p class="text-muted" style="margin:0;">Tidak ada pengajuan baru.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 class="section-title" style="margin:0;">Pesanan berjalan</h2>
+      <a href="{{ url_for('vendor.orders') }}" class="text-sm fw-bold">Lihat semua</a>
+    </div>
+
+    {% if active_orders %}
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        {% for order in active_orders %}
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px;">
+              <div>
+                <strong>{{ order.order_number }} · {{ order.buyer.full_name }}</strong>
+                <span class="badge badge-accent" style="margin-left:6px;">{{ order.status_label }}</span>
+              </div>
+              <div style="text-align:right;">
+                <div class="text-xs text-muted">Total</div>
+                <div class="fw-bold" style="font-size:17px;">{{ order.total_amount | rupiah }}</div>
+              </div>
+            </div>
+
+            <div class="text-sm fw-bold" style="margin-bottom:4px;">
+              {% for it in order.purchase_request.items %}
+                {{ it.product_name }} · {{ it.variant }} · {{ it.quantity }} barang{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </div>
+            <div class="text-xs text-muted">Kirim ke: {{ order.shipping_address }}</div>
+
+            {% set cur_stage = 3 if (order.status == 'packed' and not order.packing_started) else (4 if order.status == 'packed' else 5) %}
+            <div class="stage-chips">
+              <span class="badge badge-stage-done">1 Pengajuan</span>
+              <span class="badge badge-stage-done">2 Diterima</span>
+              <span class="badge badge-stage-done">3 Dibayar</span>
+              <span class="badge {{ 'badge-stage-done' if cur_stage >= 4 else 'badge-stage-idle' }}">4 Dikemas</span>
+              <span class="badge {{ 'badge-stage-done' if cur_stage >= 5 else 'badge-stage-idle' }}">5 Dikirim</span>
+              <span class="badge badge-stage-idle">6 Selesai</span>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+              {% if order.status == 'packed' and not order.packing_started %}
+                <span class="badge badge-success">Dana ditahan · siap dikemas</span>
+                <a href="{{ url_for('vendor.order_detail', order_id=order.id) }}" class="btn btn-primary btn-sm">Mulai kemas barang</a>
+              {% elif order.status == 'packed' %}
+                <span class="badge badge-mint">Pengemasan {{ order.packing_step }}/4</span>
+                <a href="{{ url_for('vendor.order_detail', order_id=order.id) }}" class="btn btn-primary btn-sm">Lanjut kemas</a>
+              {% else %}
+                <span class="badge badge-mint">Resi: {{ order.tracking_number }}</span>
+                <a href="{{ url_for('vendor.order_detail', order_id=order.id) }}" class="btn btn-white btn-sm">Lihat detail</a>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="text-align:center; padding:28px;">
+        <p class="text-muted" style="margin:0;">Belum ada pesanan berjalan.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Pintasan Bawah -->
+<div style="display:flex; flex-wrap:wrap; gap:10px;">
+  <a href="{{ url_for('vendor.catalog') }}" class="btn btn-accent">+ Upload barang</a>
+  <a href="{{ url_for('communication.chat') }}" class="btn btn-accent">Buka semua pesan</a>
+  <form method="post" action="{{ url_for('auth.logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-white">Keluar</button>
+  </form>
+</div>
+{% endblock %}

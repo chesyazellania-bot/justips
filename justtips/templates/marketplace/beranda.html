@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_card %}
+{% block title %}Beranda — JusTips{% endblock %}
+{% block content %}
+<section class="home-hero-banner">
+  <div>
+    <h1>Mau titip dari mana hari ini?</h1>
+    <p>Barang pilihan. Vendor Indonesia. Lebih dekat.</p>
+  </div>
+  <div class="hero-shortcut-group">
+    <a href="{{ url_for('marketplace.countries') }}" class="btn btn-accent">Jelajahi Negara</a>
+    <a href="{{ url_for('marketplace.categories') }}" class="btn btn-accent">Kategori Produk</a>
+    <a href="{{ url_for('marketplace.vendor_list') }}" class="btn btn-accent">Daftar Vendor</a>
+  </div>
+</section>
+
+<h2 class="section-title">Barang yang mungkin Anda sukai</h2>
+
+{% if products %}
+  <div class="product-grid">
+    {% for product in products %}
+      {{ product_card(product, fav_ids) }}
+    {% endfor %}
+  </div>
+
+  {% if remaining_count > 0 %}
+    <div style="text-align:center; margin-top:24px;">
+      <a href="{{ url_for('marketplace.home', semua=1) }}" class="btn btn-white">
+        Lihat lebih banyak ({{ remaining_count }})
+      </a>
+    </div>
+  {% endif %}
+{% else %}
+  <div class="card" style="text-align:center; padding:32px;">
+    <p class="text-muted">Belum ada produk tersedia saat ini.</p>
+  </div>
+{% endif %}
+{% endblock %}

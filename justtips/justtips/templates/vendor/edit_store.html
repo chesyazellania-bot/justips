@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Edit Profil Toko — JusTips{% endblock %}
+{% block content %}
+<div style="margin-bottom:8px;">
+  <a href="{{ url_for('vendor.dashboard') }}" class="text-sm">← Dasbor Vendor</a>
+</div>
+<h1 class="page-title">Edit profil toko</h1>
+<p class="page-subtitle">Perbarui nama toko, lokasi, kategori barang yang diterima, dan estimasi pengiriman.</p>
+
+<div class="card" style="max-width:720px;">
+  <form method="post" action="{{ url_for('vendor.edit_store') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label class="form-label">Nama toko</label>
+      <input name="store_name" class="form-control" value="{{ vendor.store_name }}" required>
+    </div>
+
+    <div class="form-row-2">
+      <div class="form-group">
+        <label class="form-label">Negara domisili</label>
+        <select name="country" class="form-control">
+          {% for c in countries %}
+            <option value="{{ c.name }}" {% if vendor.country == c.name %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Kota</label>
+        <input name="city" class="form-control" value="{{ vendor.city }}" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Jenis barang yang diterima</label>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        {% for cat in categories %}
+          <label class="chip-checkbox">
+            <input type="checkbox" name="category_ids" value="{{ cat.id }}" {% if cat.id in selected_cat_ids %}checked{% endif %}>
+            <span>{{ cat.name }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Deskripsi toko</label>
+      <textarea name="description" class="form-control">{{ vendor.description or '' }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Estimasi pengiriman</label>
+      <select name="shipping_estimate" class="form-control">
+        {% for opt in ['4–7 hari', '5–10 hari', '7–12 hari', '7–14 hari', '10–16 hari', '14–21 hari'] %}
+          <option value="{{ opt }}" {% if vendor.shipping_estimate == opt %}selected{% endif %}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Warna logo</label>
+      <div style="display:flex; gap:10px; align-items:center;">
+        {% for clr in ['#E4F6F3', '#FFCB77', '#2EE0D2', '#FE6D73', '#9EC5FE', '#BDF3CD'] %}
+          <label class="color-swatch">
+            <input type="radio" name="logo_color" value="{{ clr }}" {% if vendor.logo_color == clr %}checked{% endif %}>
+            <span style="background:{{ clr }};"></span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Ganti foto logo <span class="text-muted">(opsional)</span></label>
+      <input type="file" name="logo_file" accept="image/*" class="form-control">
+    </div>
+
+    <button type="submit" class="btn btn-primary">Simpan perubahan</button>
+  </form>
+</div>
+{% endblock %}

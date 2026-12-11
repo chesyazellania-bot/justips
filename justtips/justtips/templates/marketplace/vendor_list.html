@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "macros.html" import vendor_avatar %}
+{% block title %}Daftar Vendor — JusTips{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:18px;">
+  <div>
+    <h1 class="page-title">Daftar vendor</h1>
+    <p class="page-subtitle" style="margin-bottom:0;">{{ vendors | length }} vendor Indonesia tersedia</p>
+  </div>
+  {% if not current_user.vendor_profile %}
+    <a href="{{ url_for('auth.register_vendor') }}" class="btn btn-accent">+ Buka toko</a>
+  {% endif %}
+</div>
+
+<form method="get" action="{{ url_for('marketplace.vendor_list') }}" class="card" style="padding:14px 18px; margin-bottom:20px; display:flex; flex-wrap:wrap; gap:12px; align-items:end;">
+  <div style="min-width:190px;">
+    <label class="form-label">Negara</label>
+    <select name="negara" class="form-control">
+      <option value="">Semua negara</option>
+      {% for c in countries %}
+        <option value="{{ c.name }}" {% if country_filter == c.name %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="min-width:190px;">
+    <label class="form-label">Kategori</label>
+    <select name="kategori" class="form-control">
+      <option value="">Semua kategori</option>
+      {% for cat in all_categories %}
+        <option value="{{ cat.slug }}" {% if cat_filter == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary">Terapkan</button>
+  {% if country_filter or cat_filter %}
+    <a href="{{ url_for('marketplace.vendor_list') }}" class="btn btn-white">Reset</a>
+  {% endif %}
+</form>
+
+{% if vendors %}
+  <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:16px;">
+    {% for v in vendors %}
+      <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; gap:14px; align-items:center;">
+          {{ vendor_avatar(v) }}
+          <div>
+            <a href="{{ url_for('marketplace.vendor_profile', vendor_id=v.id) }}" class="fw-bold" style="font-size:16px; color:var(--text);">{{ v.store_name }}</a>
+            <div class="text-xs text-muted">Vendor WNI · {{ v.location_label }}</div>
+            <div class="text-xs fw-bold" style="margin-top:2px;">
+              {% if v.average_rating > 0 %}★ {{ "%.1f"|format(v.average_rating) }} / 5{% else %}Toko baru{% endif %}
+              · {{ v.completed_orders_count }} pesanan selesai
+            </div>
+          </div>
+        </div>
+        <div class="text-xs text-muted">
+          Menerima: {{ v.categories | map(attribute='name') | join(', ') }}
+        </div>
+        <div style="display:flex; gap:8px; margin-top:auto;">
+          <a href="{{ url_for('marketplace.vendor_profile', vendor_id=v.id) }}" class="btn btn-primary btn-sm" style="flex:1;">Lihat toko</a>
+          {% if not (current_user.vendor_profile and current_user.vendor_profile.id == v.id) %}
+            <a href="{{ url_for('communication.start_chat_with_vendor', vendor_id=v.id) }}" class="btn btn-white btn-sm">Hubungi</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card" style="text-align:center; padding:32px;">
+    <p class="text-muted">Tidak ada vendor yang cocok dengan filter tersebut.</p>
+  </div>
+{% endif %}
+{% endblock %}

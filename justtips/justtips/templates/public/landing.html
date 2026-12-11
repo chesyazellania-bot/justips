@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}JusTips — Marketplace Jasa Titip Lintas Negara{% endblock %}
+{% block content %}
+<section class="landing-hero">
+  <div>
+    <h1 class="hero-title">Titip dari luar negeri, dekat dengan yang tepercaya.</h1>
+    <p class="text-muted" style="margin: 0 0 14px;">
+      Marketplace jastip untuk pembeli Indonesia 17+ dan vendor Indonesia di lima negara.
+    </p>
+    <p style="margin: 0 0 22px;">
+      <strong>Dari sana, untuk Anda.</strong><br>
+      Temukan barang dari Jepang, Korea, Tiongkok, Thailand, dan Singapura melalui vendor Indonesia.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <a href="{{ url_for('auth.login', tab='buyer') }}" class="btn btn-accent">Mulai belanja</a>
+      <a href="{{ url_for('auth.register_vendor') }}" class="btn btn-accent">Jadi vendor</a>
+    </div>
+    <p class="text-sm">
+      Belum punya akun? <a href="{{ url_for('auth.register_buyer') }}" style="font-weight:700; text-decoration:underline; color:var(--text);">Daftar sekarang</a>
+    </p>
+  </div>
+
+  <div class="landing-banner-card">
+    <h2>Pilihan dari sana. Titipan untuk Anda.</h2>
+    <p style="margin:0; font-size:14.5px;">Jepang · Korea · Tiongkok · Thailand · Singapura</p>
+  </div>
+</section>
+
+<section class="landing-steps-grid">
+  <div class="landing-step-card">
+    <h3>01 · Temukan</h3>
+    <p>Pilih barang dari katalog vendor WNI atau kirim daftar kebutuhan lewat chat.</p>
+  </div>
+  <div class="landing-step-card">
+    <h3>02 · Sepakati</h3>
+    <p>Vendor mengonfirmasi ketersediaan, jasa, ongkir, biaya impor, dan estimasi waktu kirim.</p>
+  </div>
+  <div class="landing-step-card">
+    <h3>03 · Terima</h3>
+    <p>Bayar aman dengan QRIS (dana ditahan) dan lacak setiap tahap pesanan hingga tiba.</p>
+  </div>
+</section>
+
+<p class="text-xs text-muted">Khusus pengguna Indonesia berusia 17 tahun ke atas.</p>
+{% endblock %}

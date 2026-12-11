@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Layanan Pelanggan (JusTalk) — JusTips{% endblock %}
+{% block content %}
+<h1 class="page-title">Layanan Pelanggan</h1>
+<p class="page-subtitle">JusTalk — Asisten AI JusTips siap membantu pertanyaan umum dan status pesanan Anda.</p>
+
+<div class="card">
+  <div id="justalk-box" class="chat-box" style="height:380px;">
+    <div class="chat-bubble other">
+      <div class="chat-meta">Asisten AI JusTips</div>
+      <div>Halo, {{ current_user.full_name.split()[0] }}! Saya Asisten AI JusTips (JusTalk). Ada yang bisa saya bantu?</div>
+    </div>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+    {% for prompt in quick_prompts %}
+      <button type="button" class="btn btn-white btn-sm js-quick-prompt" style="border-radius:999px; border-color:var(--primary); color:var(--primary);">
+        {{ prompt }}
+      </button>
+    {% endfor %}
+  </div>
+
+  <form id="justalk-form" action="{{ url_for('public.justalk_reply') }}" method="post" style="display:flex; gap:10px;">
+    <input type="text" id="justalk-input" class="form-control" placeholder="Tulis pesan..." autocomplete="off">
+    <button type="submit" class="btn btn-primary" aria-label="Kirim pesan">Kirim</button>
+  </form>
+</div>
+{% endblock %}

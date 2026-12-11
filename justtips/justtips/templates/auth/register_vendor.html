@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% from "macros.html" import category_icon %}
+{% block title %}Daftar Jadi Vendor — JusTips{% endblock %}
+{% block content %}
+<section class="wizard-split">
+  <div>
+    <h1 class="hero-title" style="font-size:36px;">Buka toko jastip Anda</h1>
+    <p class="text-muted" style="margin-bottom:18px;">
+      Daftar sekali, lalu nama toko Anda tampil di halaman belanja pembeli.
+    </p>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="card" style="padding:12px 15px; font-weight:700; font-size:13.5px;">Toko dan barang tampil untuk pembeli</div>
+      <div class="card" style="padding:12px 15px; font-weight:700; font-size:13.5px;">Terima atau tolak pengajuan masuk</div>
+      <div class="card" style="padding:12px 15px; font-weight:700; font-size:13.5px;">Kelola pengemasan, resi, dan pendapatan</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stepper-bar">
+      {% set labels = [(1, 'Akun'), (2, 'Toko'), (3, 'Barang'), (4, 'Aktifkan')] %}
+      {% for num, lbl in labels %}
+        <div class="stepper-item {% if step > num or (current_user and num == 1) %}done{% elif step == num %}active{% endif %}">
+          <div class="stepper-line"></div>
+          <div class="stepper-circle">{% if step > num or (current_user and num == 1) %}✓{% else %}{{ num }}{% endif %}</div>
+          <div class="text-xs fw-bold">{{ lbl }}</div>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if error_msg %}
+      <div class="form-error">{{ error_msg }}</div>
+    {% endif %}
+
+    {% if step == 1 %}
+      <h2 class="section-title">Data pemilik akun</h2>
+      {% set ow = draft.get('owner', {}) %}
+      <form method="post" action="{{ url_for('auth.register_vendor', step=1) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="step" value="1">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Nama lengkap</label>
+            <input name="full_name" class="form-control" value="{{ ow.get('full_name', '') }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <input name="username" class="form-control" value="{{ ow.get('username', '') }}" required>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input name="email" type="email" class="form-control" value="{{ ow.get('email', '') }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nomor telepon</label>
+            <input name="phone" class="form-control" value="{{ ow.get('phone', '+62 ') }}" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal lahir</label>
+          <input name="birth_date" type="date" class="form-control" value="{{ ow.get('birth_date', '') }}" required>
+          <div class="form-help">Wajib berusia minimal 17 tahun.</div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input name="password" type="password" class="form-control" minlength="8" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ulangi password</label>
+            <input name="confirm_password" type="password" class="form-control" minlength="8" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Lanjut →</button>
+      </form>
+
+    {% elif step == 2 %}
+      <h2 class="section-title">Profil toko</h2>
+      {% set st = draft.get('store', {}) %}
+      <form method="post" action="{{ url_for('auth.register_vendor', step=2) }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="step" value="2">
+        <div class="two-col-main-aside" style="grid-template-columns: 1fr 240px;">
+          <div>
+            <div class="form-group">
+              <label class="form-label">Nama toko</label>
+              <input id="vw-store-name" name="store_name" class="form-control" value="{{ st.get('store_name', '') }}" placeholder="Contoh: Sakura Titip Kyoto" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Negara domisili</label>
+              <select id="vw-country" name="country" class="form-control">
+                {% for c in countries %}
+                  <option value="{{ c.name }}" {% if st.get('country') == c.name %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Kota</label>
+              <input id="vw-city" name="city" class="form-control" value="{{ st.get('city', '') }}" placeholder="Contoh: Kyoto" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Jenis barang yang dijual</label>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                {% for cat in categories %}
+                  <label class="chip-checkbox">
+                    <input type="checkbox" name="category_ids" value="{{ cat.id }}" {% if cat.id in st.get('category_ids', []) %}checked{% endif %}>
+                    <span>{{ cat.name }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Deskripsi singkat <span class="text-muted">(opsional)</span></label>
+              <textarea id="vw-desc" name="description" class="form-control" placeholder="Ceritakan jenis titipan dan jadwal kirim Anda...">{{ st.get('description', '') }}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Estimasi pengiriman</label>
+              <select id="vw-estimate" name="shipping_estimate" class="form-control">
+                {% for opt in ['4–7 hari', '7–14 hari', '10–16 hari', '14–21 hari'] %}
+                  <option value="{{ opt }}" {% if st.get('shipping_estimate', '7–14 hari') == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Warna logo</label>
+              <div style="display:flex; gap:10px; align-items:center;">
+                {% for clr in ['#FFCB77', '#2EE0D2', '#FE6D73', '#9EC5FE', '#C29FFA', '#BDF3CD'] %}
+                  <label class="color-swatch">
+                    <input type="radio" name="logo_color" value="{{ clr }}" {% if st.get('logo_color', '#FE6D73') == clr %}checked{% endif %}>
+                    <span style="background:{{ clr }};"></span>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unggah foto logo <span class="text-muted">(opsional)</span></label>
+              <input type="file" name="logo_file" accept="image/*" class="form-control">
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs text-muted fw-bold" style="margin-bottom:8px;">Pratinjau di halaman belanja</div>
+            <div class="card" style="padding:16px;">
+              <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
+                <div id="prev-store-avatar" class="avatar-circle" style="background:{{ st.get('logo_color', '#FE6D73') }};">ST</div>
+                <div>
+                  <div id="prev-store-name" class="fw-bold">{{ st.get('store_name') or 'Nama Toko Anda' }}</div>
+                  <div id="prev-store-loc" class="text-xs text-muted">{{ st.get('city') or 'Kota' }}, {{ st.get('country') or 'Jepang' }} · WNI</div>
+                </div>
+              </div>
+              <p id="prev-store-desc" class="text-xs text-muted" style="margin:0 0 8px;">{{ st.get('description') or 'Deskripsi singkat toko Anda.' }}</p>
+              <div id="prev-store-est" class="text-xs fw-bold">Estimasi kirim {{ st.get('shipping_estimate', '7–14 hari') }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:16px;">
+          {% if not current_user %}
+            <a href="{{ url_for('auth.register_vendor', step=1) }}" class="btn btn-white">← Kembali</a>
+          {% endif %}
+          <button type="submit" class="btn btn-primary" style="flex:1;">Lanjut →</button>
+        </div>
+      </form>
+
+    {% elif step == 3 %}
+      <h2 class="section-title">Tambahkan barang pertama</h2>
+      <p class="text-sm text-muted" style="margin-top:-8px; margin-bottom:16px;">
+        Tambahkan minimal satu barang agar toko langsung siap menerima pengajuan pembeli.
+      </p>
+
+      {% if draft.get('products') %}
+        <div style="margin-bottom:18px; display:flex; flex-direction:column; gap:8px;">
+          {% for item in draft.get('products', []) %}
+            <div class="card" style="padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong>{{ item.name }}</strong>
+                <div class="text-xs text-muted">{{ item.price | rupiah }} · Jasa {{ item.service_fee | rupiah }} · {{ item.category_name }}</div>
+              </div>
+              <form method="post" action="{{ url_for('auth.register_vendor', step=3) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="step" value="3">
+                <input type="hidden" name="action" value="remove_product">
+                <input type="hidden" name="index" value="{{ loop.index0 }}">
+                <button type="submit" class="btn btn-white btn-sm">Hapus</button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('auth.register_vendor', step=3) }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="step" value="3">
+        <input type="hidden" name="action" value="add_product">
+
+        <div class="form-group">
+          <label class="form-label">Nama barang</label>
+          <input name="product_name" class="form-control" placeholder="Contoh: Teh Hijau Uji Kyoto" required>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Harga barang (Rp)</label>
+            <input name="price" type="number" min="1000" class="form-control" placeholder="180000" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Harga jasa (Rp)</label>
+            <input name="service_fee" type="number" min="0" class="form-control" placeholder="30000" required>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select name="category_id" class="form-control">
+              {% for cat in categories %}
+                <option value="{{ cat.id }}">{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pilihan warna (pisah koma)</label>
+            <input name="variants" class="form-control" value="Natural, Hitam">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Deskripsi</label>
+          <textarea name="product_description" class="form-control" placeholder="Ukuran, bahan, atau catatan penting..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Foto barang <span class="text-muted">(opsional)</span></label>
+          <input type="file" name="product_image" accept="image/*" class="form-control">
+        </div>
+        <button type="submit" class="btn btn-accent">+ Tambah barang ini</button>
+      </form>
+
+      <div style="display:flex; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+        <a href="{{ url_for('auth.register_vendor', step=2) }}" class="btn btn-white">← Kembali</a>
+        <form method="post" action="{{ url_for('auth.register_vendor', step=3) }}" style="flex:1;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="step" value="3">
+          <input type="hidden" name="action" value="next">
+          <button type="submit" class="btn btn-primary btn-block">Lanjut tinjau →</button>
+        </form>
+      </div>
+
+    {% else %}
+      <h2 class="section-title">Tinjau dan aktifkan toko</h2>
+      {% set st = draft.get('store', {}) %}
+      {% set ow = draft.get('owner', {}) %}
+      <div class="card" style="background:var(--bg-page); margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>Pemilik</strong>
+          {% if not current_user %}<a href="{{ url_for('auth.register_vendor', step=1) }}" class="text-sm">Ubah</a>{% endif %}
+        </div>
+        <div class="text-sm text-muted" style="margin-top:4px;">
+          {% if current_user %}
+            {{ current_user.full_name }} · @{{ current_user.username }} · {{ current_user.email }}
+          {% else %}
+            {{ ow.get('full_name') }} · @{{ ow.get('username') }} · {{ ow.get('email') }}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card" style="background:var(--bg-page); margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>Toko</strong>
+          <a href="{{ url_for('auth.register_vendor', step=2) }}" class="text-sm">Ubah</a>
+        </div>
+        <div class="text-sm text-muted" style="margin-top:4px;">
+          <strong>{{ st.get('store_name') }}</strong> · {{ st.get('city') }}, {{ st.get('country') }}<br>
+          Kategori: {{ selected_cat_names | join(', ') }} · Estimasi {{ st.get('shipping_estimate') }}
+        </div>
+      </div>
+
+      <div class="card" style="background:var(--bg-page); margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>Barang pertama ({{ draft.get('products', []) | length }})</strong>
+          <a href="{{ url_for('auth.register_vendor', step=3) }}" class="text-sm">Ubah</a>
+        </div>
+        <ul style="margin:6px 0 0; padding-left:18px;" class="text-sm">
+          {% for p in draft.get('products', []) %}
+            <li>{{ p.name }} — {{ p.price | rupiah }} (Jasa {{ p.service_fee | rupiah }})</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <form method="post" action="{{ url_for('auth.register_vendor', step=4) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="step" value="4">
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" name="agree_wni" value="1" required>
+            <span>Saya WNI berusia 17+ dan berdomisili di {{ st.get('country', 'negara tujuan') }}.</span>
+          </label>
+        </div>
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" name="agree_terms" value="1" required>
+            <span>Saya menyetujui Syarat Penggunaan dan Kebijakan Privasi JusTips.</span>
+          </label>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <a href="{{ url_for('auth.register_vendor', step=3) }}" class="btn btn-white">← Kembali</a>
+          <button type="submit" class="btn btn-primary" style="flex:1;">Aktifkan toko saya</button>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

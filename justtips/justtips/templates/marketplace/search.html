@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_card, vendor_avatar %}
+{% block title %}Pencarian — JusTips{% endblock %}
+{% block content %}
+<div class="two-col-sidebar">
+  <aside class="card">
+    <h2 class="section-title" style="font-size:17px;">Filter pencarian</h2>
+    {% if error_msg %}
+      <div class="form-error">{{ error_msg }}</div>
+    {% endif %}
+    <form method="get" action="{{ url_for('marketplace.search') }}">
+      <div class="form-group">
+        <label class="form-label">Kata kunci</label>
+        <input name="q" class="form-control" value="{{ filters.q }}" placeholder="Cari barang atau vendor...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Negara</label>
+        <select name="negara" class="form-control">
+          <option value="">Semua negara</option>
+          {% for c in countries %}
+            <option value="{{ c.name }}" {% if filters.negara == c.name %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Kategori</label>
+        <select name="kategori" class="form-control">
+          <option value="">Semua kategori</option>
+          {% for cat in all_categories %}
+            <option value="{{ cat.slug }}" {% if filters.kategori == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Harga min</label>
+          <input name="harga_min" type="number" min="0" class="form-control" value="{{ filters.harga_min }}" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Harga maks</label>
+          <input name="harga_max" type="number" min="0" class="form-control" value="{{ filters.harga_max }}" placeholder="500000">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Harga ongkir (estimasi maks)</label>
+        <input name="ongkir_max" type="number" min="0" class="form-control" value="{{ filters.ongkir_max }}" placeholder="Contoh: 45000">
+        <div class="form-help">Ongkir dihitung per negara asal barang.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Urutkan</label>
+        <select name="urut" class="form-control">
+          <option value="relevan" {% if filters.urut == 'relevan' %}selected{% endif %}>Paling relevan</option>
+          <option value="harga_terendah" {% if filters.urut == 'harga_terendah' %}selected{% endif %}>Harga terendah</option>
+          <option value="harga_tertinggi" {% if filters.urut == 'harga_tertinggi' %}selected{% endif %}>Harga tertinggi</option>
+          <option value="rating" {% if filters.urut == 'rating' %}selected{% endif %}>Rating tertinggi</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:8px;">Terapkan filter</button>
+      <a href="{{ url_for('marketplace.search') }}" class="btn btn-white btn-block">Reset filter</a>
+    </form>
+  </aside>
+
+  <div>
+    <h1 class="page-title" style="font-size:26px;">
+      {% if filters.q %}Hasil untuk "{{ filters.q }}"{% else %}Semua produk{% endif %}
+      · {{ products | length }} barang ditemukan
+    </h1>
+    <p class="page-subtitle">Harga belum termasuk jasa dan ongkir.</p>
+
+    {% if matching_vendors %}
+      <div class="card" style="margin-bottom:20px;">
+        <h2 class="section-title" style="font-size:16px;">Vendor yang cocok</h2>
+        <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap:12px;">
+          {% for v in matching_vendors %}
+            <a href="{{ url_for('marketplace.vendor_profile', vendor_id=v.id) }}" class="card" style="padding:12px; display:flex; gap:10px; align-items:center; text-decoration:none; color:var(--text);">
+              {{ vendor_avatar(v, 'sm') }}
+              <div>
+                <div class="fw-bold text-sm">{{ v.store_name }}</div>
+                <div class="text-xs text-muted">{{ v.location_label }}</div>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    {% if products %}
+      <div class="product-grid-4">
+        {% for product in products %}
+          {{ product_card(product, fav_ids) }}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="text-align:center; padding:36px;">
+        <p class="text-muted">Tidak ada barang yang cocok dengan kriteria pencarian Anda.</p>
+        <a href="{{ url_for('marketplace.search') }}" class="btn btn-primary">Reset pencarian</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

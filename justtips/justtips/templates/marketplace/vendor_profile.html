@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "macros.html" import product_card, vendor_avatar %}
+{% block title %}{{ vendor.store_name }} — JusTips{% endblock %}
+{% block content %}
+<div class="card" style="margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap;">
+  <div style="display:flex; gap:18px; align-items:center;">
+    {{ vendor_avatar(vendor, 'lg') }}
+    <div>
+      <h1 class="page-title" style="font-size:26px; margin-bottom:4px;">{{ vendor.store_name }}</h1>
+      <div class="text-sm text-muted">Vendor Indonesia · {{ vendor.location_label }}</div>
+      <div class="text-sm fw-bold" style="margin:4px 0;">
+        {% if vendor.average_rating > 0 %}★ {{ "%.1f"|format(vendor.average_rating) }} / 5{% else %}Belum ada ulasan{% endif %}
+        · {{ vendor.completed_orders_count }} pesanan selesai · Bergabung {{ vendor.joined_year }}
+      </div>
+      <div class="text-xs text-muted">
+        Menerima {{ vendor.categories | map(attribute='name') | join(', ') }}.
+        Estimasi pengiriman {{ vendor.shipping_estimate }} setelah barang dibeli.
+      </div>
+      {% if vendor.description %}
+        <p class="text-sm" style="margin:6px 0 0;">{{ vendor.description }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    {% if is_own_store %}
+      <a href="{{ url_for('vendor.edit_store') }}" class="btn btn-primary">Edit profil toko</a>
+    {% else %}
+      <a href="{{ url_for('communication.start_chat_with_vendor', vendor_id=vendor.id) }}" class="btn btn-primary">Hubungi vendor</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="tab-row">
+  <a href="{{ url_for('marketplace.vendor_profile', vendor_id=vendor.id, tab='barang') }}" class="tab-pill {% if tab == 'barang' %}active{% endif %}">
+    Barang ({{ products | length }})
+  </a>
+  <a href="{{ url_for('marketplace.vendor_profile', vendor_id=vendor.id, tab='ulasan') }}" class="tab-pill {% if tab == 'ulasan' %}active{% endif %}">
+    Ulasan ({{ reviews | length }})
+  </a>
+</div>
+
+{% if tab == 'barang' %}
+  {% if products %}
+    <div class="product-grid">
+      {% for product in products %}
+        {{ product_card(product, fav_ids) }}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align:center; padding:32px;">
+      <p class="text-muted">Toko ini belum menambahkan barang.</p>
+    </div>
+  {% endif %}
+{% else %}
+  {% if reviews %}
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      {% for rev in reviews %}
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <div>
+              <strong>{{ rev.buyer.full_name }}</strong>
+              <span class="text-xs text-muted">· {{ rev.buyer.city }}</span>
+            </div>
+            <span class="fw-bold" style="color:#E69A15;">{{ "★" * rev.rating }}{{ "☆" * (5 - rev.rating) }}</span>
+          </div>
+          {% if rev.product_ref %}
+            <div class="text-xs text-muted" style="margin-bottom:6px;">Produk: {{ rev.product_ref.name }}</div>
+          {% endif %}
+          <p style="margin:0;">{{ rev.comment }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align:center; padding:32px;">
+      <p class="text-muted">Belum ada ulasan tertulis untuk toko ini.</p>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}
