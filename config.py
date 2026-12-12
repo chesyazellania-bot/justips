@@ -25,7 +25,12 @@ class Config:
     else:
         _DEFAULT_DB = f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'justips.db')}"
 
-    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", _DEFAULT_DB)
+    _DB_URL = os.environ.get("DATABASE_URL") or _DEFAULT_DB
+    if _DB_URL.startswith("postgres://"):
+        _DB_URL = _DB_URL.replace("postgres://", "postgresql://", 1)
+
+    SQLALCHEMY_DATABASE_URI = _DB_URL
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Pengaturan sesi & keamanan cookie
