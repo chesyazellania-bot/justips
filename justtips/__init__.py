@@ -27,11 +27,11 @@ def create_app(config_class=Config) -> Flask:
     app.config.from_object(config_class)
 
     # Pastikan folder instance dan uploads tersedia
-    os.makedirs(app.instance_path, exist_ok=True)
+    try:
+        os.makedirs(app.instance_path, exist_ok=True)
+        os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     except OSError:
         pass
-    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
-
     # Inisialisasi ekstensi
     db.init_app(app)
     csrf.init_app(app)
