@@ -16,7 +16,9 @@
       <a class="brand-logo" href="{{ url_for('vendor.dashboard') if active_mode == 'vendor' else (url_for('marketplace.home') if current_user else url_for('public.landing')) }}">
         JusTips
       </a>
-
+      {% if active_mode == "vendor" and current_user and current_user.vendor_profile %}
+        <span class="vendor-name">{{ current_user.vendor_profile.store_name }}</span>
+      {% endif %}
       {% if current_user %}
         <form class="header-search" action="{{ url_for('marketplace.search') }}" method="get">
           <span class="search-icon">
