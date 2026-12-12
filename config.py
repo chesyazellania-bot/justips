@@ -19,11 +19,14 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "justips-dev-secret-key-ubah-di-produksi")
 
     # Database SQLite (tersimpan di folder instance/justips.db)
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL",
-        f"sqlite:///{os.path.join(WRITABLE_DIR, 'justips.db') if IS_VERCEL else os.path.join(BASE_DIR, 'instance', 'justips.db')}",
-    )
-        SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Database SQLite (di Vercel memakai /tmp karena filesystem read-only)
+    if IS_VERCEL:
+        _DEFAULT_DB = "sqlite:////tmp/justips.db"
+    else:
+        _DEFAULT_DB = f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'justips.db')}"
+
+    SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", _DEFAULT_DB)
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Pengaturan sesi & keamanan cookie
     PERMANENT_SESSION_LIFETIME = timedelta(days=14)
@@ -31,7 +34,7 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
 
     # Folder unggahan foto produk/logo toko (opsional)
-        UPLOAD_FOLDER = (
+    UPLOAD_FOLDER = (
         "/tmp/uploads"
         if IS_VERCEL
         else os.path.join(BASE_DIR, "justtips", "static", "uploads")
