@@ -1452,4 +1452,29 @@ textarea.form-control {
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+.bottom-nav { display: none; }
+
+@media (max-width: 768px) {
+  .bottom-nav {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    display: flex;
+    justify-content: space-around;
+    background: #23a9c4;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    z-index: 50;
+  }
+  .bottom-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 12px;
+    text-decoration: none;
+  }
+  .nav-icon-pill { display: none; }
+  body { padding-bottom: 76px; }
+}
 }
