@@ -28,6 +28,8 @@ def create_app(config_class=Config) -> Flask:
 
     # Pastikan folder instance dan uploads tersedia
     os.makedirs(app.instance_path, exist_ok=True)
+    except OSError:
+        pass
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
     # Inisialisasi ekstensi
