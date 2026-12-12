@@ -9,6 +9,10 @@ from datetime import timedelta
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
+# Di Vercel, hanya folder /tmp yang bisa ditulis
+IS_VERCEL = os.environ.get("VERCEL") is not None
+WRITABLE_DIR = "/tmp" if IS_VERCEL else BASE_DIR
+
 
 class Config:
     # Ganti SECRET_KEY melalui environment variable pada lingkungan produksi
@@ -17,9 +21,9 @@ class Config:
     # Database SQLite (tersimpan di folder instance/justips.db)
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL",
-        f"sqlite:///{os.path.join(BASE_DIR, 'instance', 'justips.db')}",
+        f"sqlite:///{os.path.join(WRITABLE_DIR, 'justips.db') if IS_VERCEL else os.path.join(BASE_DIR, 'instance', 'justips.db')}",
     )
-    SQLALCHEMY_TRACK_MODIFICATIONS = False
+        SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Pengaturan sesi & keamanan cookie
     PERMANENT_SESSION_LIFETIME = timedelta(days=14)
@@ -27,7 +31,11 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
 
     # Folder unggahan foto produk/logo toko (opsional)
-    UPLOAD_FOLDER = os.path.join(BASE_DIR, "justtips", "static", "uploads")
+        UPLOAD_FOLDER = (
+        "/tmp/uploads"
+        if IS_VERCEL
+        else os.path.join(BASE_DIR, "justtips", "static", "uploads")
+    )
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # Maksimal 5 MB
     ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
