@@ -27,7 +27,9 @@ class Config:
 
     _DB_URL = os.environ.get("DATABASE_URL") or _DEFAULT_DB
     if _DB_URL.startswith("postgres://"):
-        _DB_URL = _DB_URL.replace("postgres://", "postgresql://", 1)
+        _DB_URL = _DB_URL.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif _DB_URL.startswith("postgresql://"):
+        _DB_URL = _DB_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
     SQLALCHEMY_DATABASE_URI = _DB_URL
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
