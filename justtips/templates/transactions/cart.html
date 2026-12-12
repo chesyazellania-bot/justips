@@ -37,7 +37,7 @@
               </span>
             </div>
 
-            {% for item in grp.items %}
+            {% for item in grp["items"] %}
               <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 0; flex-wrap:wrap;">
                 <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:220px;">
                   <input
@@ -96,7 +96,7 @@
 
       {# Form terpisah di luar form utama untuk tombol +/- dan Hapus agar HTML valid #}
       {% for grp in grouped %}
-        {% for item in grp.items %}
+        {% for item in grp["items"] %}
           <form id="qty-dec-{{ item.id }}" method="post" action="{{ url_for('transactions.update_cart_item', item_id=item.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="dec">
