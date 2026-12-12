@@ -1477,4 +1477,12 @@ textarea.form-control {
   .nav-icon-pill { display: none; }
   body { padding-bottom: 76px; }
 }
+@media (max-width: 768px) {
+  html, body { overflow-x: hidden; max-width: 100%; }
+  img, svg, video, table { max-width: 100%; }
+
+  .two-col-sidebar {
+    grid-template-columns: 1fr !important;
+  }
+}
 }
