@@ -1508,7 +1508,7 @@ textarea.form-control {
 }
 /* Foto di kartu dibuat lebih kecil */
 .product-card .product-thumb img {
-  width: 70%;
-  height: 80%;
+  width: 85%;
+  height: 90%;
   object-fit: contain;
 }
