@@ -1452,7 +1452,8 @@ textarea.form-control {
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-.bottom-nav { display: none; }
+
+  .bottom-nav { display: none; }
 
 @media (max-width: 768px) {
   .bottom-nav {
@@ -1508,5 +1509,4 @@ textarea.form-control {
   width: 70%;
   height: 80%;
   object-fit: contain;
-}
 }
