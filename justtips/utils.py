@@ -213,11 +213,34 @@ def save_uploaded_file(file_storage, prefix: str = "img") -> str:
         return ""
     unique_name = f"{prefix}_{secrets.token_hex(6)}.{ext}"
 
-    if os.environ.get("BLOB_READ_WRITE_TOKEN"):
+    token = os.environ.get("BLOB_READ_WRITE_TOKEN")
+    if token:
+        import json
+        import mimetypes
+        import urllib.error
+        import urllib.request
+
         try:
-            import vercel_blob
-            resp = vercel_blob.put(f"uploads/{unique_name}", file_storage.read())
-            return resp["url"]
+            body = file_storage.read()
+            content_type = mimetypes.guess_type(unique_name)[0] or "application/octet-stream"
+            req = urllib.request.Request(
+                f"https://blob.vercel-storage.com/uploads/{unique_name}",
+                data=body,
+                method="PUT",
+                headers={
+                    "authorization": f"Bearer {token}",
+                    "x-api-version": "7",
+                    "x-content-type": content_type,
+                    "access": "public",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                return json.loads(resp.read().decode("utf-8"))["url"]
+        except urllib.error.HTTPError as e:
+            current_app.logger.error(
+                "BLOB UPLOAD GAGAL: HTTP %s %s", e.code, e.read().decode("utf-8", "ignore")
+            )
+            return ""
         except Exception as e:
             current_app.logger.error("BLOB UPLOAD GAGAL: %r", e)
             return ""
