@@ -1453,7 +1453,9 @@ textarea.form-control {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .bottom-nav { display: none; }
+  }
+
+.bottom-nav { display: none; }
 
 @media (max-width: 768px) {
   .bottom-nav {
