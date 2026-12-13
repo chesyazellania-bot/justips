@@ -218,7 +218,8 @@ def save_uploaded_file(file_storage, prefix: str = "img") -> str:
             import vercel_blob
             resp = vercel_blob.put(f"uploads/{unique_name}", file_storage.read())
             return resp["url"]
-        except Exception:
+        except Exception as e:
+            current_app.logger.error("BLOB UPLOAD GAGAL: %r", e)
             return ""
 
     os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
