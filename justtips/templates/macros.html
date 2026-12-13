@@ -35,7 +35,7 @@
     <div class="product-thumb">
       <a href="{{ url_for('marketplace.product_detail', product_id=product.id) }}" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-decoration:none;">
         {% if product.image_path %}
-          <img src="{{ media_url(product.image_path) }}" alt="{{ product.name }}">
+          <img src="{{ media_url(product.image_path) }}" alt="{{ product.name }}" style="width:100%;aspect-ratio:4/3;object-fit:cover;dis
         {% else %}
           <div class="product-icon-circle">
             {{ category_icon(product.category.icon_name if product.category else 'box', 26) }}
