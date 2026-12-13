@@ -23,7 +23,7 @@
 {% macro vendor_avatar(vendor, size_class='') %}
   <div class="avatar-circle {{ size_class }}" style="background-color: {{ vendor.logo_color or '#E4F6F3' }};">
     {% if vendor.logo_image %}
-      <img src="{{ url_for('static', filename=vendor.logo_image) }}" alt="{{ vendor.store_name }}">
+      <img src="{{ media_url(vendor.logo_image) }}" alt="{{ vendor.store_name }}">
     {% else %}
       {{ vendor.initials }}
     {% endif %}
@@ -35,7 +35,7 @@
     <div class="product-thumb">
       <a href="{{ url_for('marketplace.product_detail', product_id=product.id) }}" style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-decoration:none;">
         {% if product.image_path %}
-          <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}">
+          <img src="{{ media_url(product.image_path) }}" alt="{{ product.name }}">
         {% else %}
           <div class="product-icon-circle">
             {{ category_icon(product.category.icon_name if product.category else 'box', 26) }}

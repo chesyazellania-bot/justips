@@ -18,9 +18,9 @@ from justtips.utils import (
     get_active_mode,
     get_current_user,
     get_nav_badges,
+    media_url,
     process_auto_complete_orders,
 )
-
 
 def create_app(config_class=Config) -> Flask:
     app = Flask(__name__, instance_relative_config=True)
@@ -40,6 +40,7 @@ def create_app(config_class=Config) -> Flask:
     app.jinja_env.filters["rupiah"] = format_rupiah
     app.jinja_env.filters["short_dt"] = format_short_dt
     app.jinja_env.filters["long_date"] = format_long_date
+    app.jinja_env.globals["media_url"] = media_url
 
     # Muat pengguna aktif & jalankan pengecekan penyelesaian otomatis 7 hari sebelum request
     @app.before_request

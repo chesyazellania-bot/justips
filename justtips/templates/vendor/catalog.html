@@ -14,7 +14,7 @@
           <div style="display:flex; gap:12px; align-items:center; flex:1; min-width:200px;">
             <div style="width:46px; height:46px; border-radius:12px; background:var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden;">
               {% if prod.image_path %}
-                <img src="{{ url_for('static', filename=prod.image_path) }}" alt="{{ prod.name }}" style="width:100%;height:100%;object-fit:cover;">
+                <img src="{{ media_url(prod.image_path) }}" alt="{{ prod.name }}" style="width:100%;height:100%;object-fit:cover;">
               {% else %}
                 {{ category_icon(prod.category.icon_name if prod.category else 'box', 22) }}
               {% endif %}

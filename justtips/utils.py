@@ -202,7 +202,7 @@ def generate_order_number() -> str:
 
 
 def save_uploaded_file(file_storage, prefix: str = "img") -> str:
-    """Menyimpan gambar yang diunggah secara aman ke folder static/uploads."""
+    """Menyimpan gambar: ke Vercel Blob bila tersedia, jika tidak ke folder lokal."""
     if not file_storage or not file_storage.filename:
         return ""
     filename = secure_filename(file_storage.filename)
@@ -211,11 +211,29 @@ def save_uploaded_file(file_storage, prefix: str = "img") -> str:
     ext = filename.rsplit(".", 1)[1].lower()
     if ext not in current_app.config["ALLOWED_EXTENSIONS"]:
         return ""
-    os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
     unique_name = f"{prefix}_{secrets.token_hex(6)}.{ext}"
+
+    if os.environ.get("BLOB_READ_WRITE_TOKEN"):
+        try:
+            import vercel_blob
+            resp = vercel_blob.put(f"uploads/{unique_name}", file_storage.read())
+            return resp["url"]
+        except Exception:
+            return ""
+
+    os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
     file_storage.save(os.path.join(current_app.config["UPLOAD_FOLDER"], unique_name))
     return f"uploads/{unique_name}"
 
+
+def media_url(path: str) -> str:
+    """URL gambar: pakai apa adanya jika sudah https, jika tidak ambil dari static."""
+    from flask import url_for
+    if not path:
+        return ""
+    if path.startswith("http"):
+        return path
+    return url_for("static", filename=path)
 
 def process_auto_complete_orders() -> None:
     """

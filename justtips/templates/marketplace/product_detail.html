@@ -12,7 +12,7 @@
   <div>
     <div class="detail-photo-box">
       {% if product.image_path %}
-        <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}">
+        <img src="{{ media_url(product.image_path) }}" alt="{{ product.name }}">
       {% else %}
         <div class="product-icon-circle" style="width:94px; height:94px;">
           {{ category_icon(product.category.icon_name if product.category else 'box', 44) }}
