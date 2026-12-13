@@ -1485,4 +1485,22 @@ textarea.form-control {
     grid-template-columns: 1fr !important;
   }
 }
+/* Foto produk: tampil utuh, kartu kecil, detail besar */
+.product-thumb img {
+  object-fit: contain;
+}
+
+.detail-photo-box {
+  height: 420px;
+}
+
+.detail-photo-box img {
+  object-fit: contain;
+}
+
+@media (max-width: 768px) {
+  .detail-photo-box {
+    height: 300px;
+  }
+}
 }
